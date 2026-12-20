@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# Videos in the making stay on this computer: they hold recordings and tracked faces.
+projects/*
+!projects/.gitkeep
+# Fetched by bin/setup.
+library/models/*.task

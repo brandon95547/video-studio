@@ -1,0 +1,14 @@
+{
+  "about": "Clean warm backdrop for a host talking to the camera",
+  "backdrop": "#ffd9a0",
+  "ambient": { "color": "#fff1dc", "strength": 0.95 },
+  "lights": [
+    { "name": "key", "at": [-2.6, -3.6, 3.6], "power": 260, "size": 2.2, "color": "#fff2e0" },
+    { "name": "fill", "at": [3.2, -3.0, 2.2], "power": 80, "size": 3.0, "color": "#e4edff" },
+    { "name": "rim", "at": [1.8, 2.4, 3.6], "power": 220, "size": 1.4 }
+  ],
+  "props": [
+    { "shape": "cylinder", "at": [1.15, 0.9, 0.35], "size": [0.38, 0.38, 0.7], "color": "#ffffff" },
+    { "shape": "ball", "at": [1.15, 0.9, 0.98], "size": [0.28, 0.28, 0.28], "color": "#1f8a8c", "rough": 0.3 }
+  ]
+}

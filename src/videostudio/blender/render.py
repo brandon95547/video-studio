@@ -1,0 +1,62 @@
+"""Runs inside Blender: builds and draws the shots in a job file written by the command line.
+
+Blender -b --factory-startup --python-exit-code 1 --python render.py -- job.json
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from videostudio.blender import animate, character, scene  # noqa: E402
+
+
+def settings(size, fps, scale, samples):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    now = bpy.context.scene
+    now.render.engine = "BLENDER_EEVEE_NEXT"
+    now.eevee.taa_render_samples = samples
+    now.eevee.use_raytracing = False
+    now.render.resolution_x, now.render.resolution_y = size
+    now.render.resolution_percentage = scale
+    now.render.fps = fps
+    now.render.image_settings.file_format = "PNG"
+    now.render.image_settings.color_mode = "RGB"
+    now.render.image_settings.compression = 15
+    now.view_settings.view_transform = "AgX"
+    now.view_settings.look = "AgX - Medium High Contrast"
+    return now
+
+
+def build(job, shot):
+    now = settings(job["size"], job["fps"], job["scale"], job["samples"])
+    frames = shot["frames"]
+    now.frame_start, now.frame_end = 1, frames
+    scene.build(shot["scene"], shot["sound"], frames, job["fps"])
+    for number, cast in enumerate(shot["cast"]):
+        made = character.build(cast["character"], cast["position"], cast["turn"])
+        animate.animate(made, cast, frames, job["fps"], seed=number + 1)
+    across = [c["position"][0] for c in shot["cast"]]
+    left, right = (min(across), max(across)) if across else (0.0, 0.0)
+    scene.camera(
+        shot["framing"], shot["move"], job["size"][0] / job["size"][1], frames, (left + right) / 2, right - left
+    )
+    return now
+
+
+def main(job):
+    for shot in job["shots"]:
+        now = build(job, shot)
+        if job.get("blend"):
+            bpy.ops.wm.save_as_mainfile(filepath=shot["blend"])
+        for frame in shot["draw"]:
+            now.frame_set(frame)
+            now.render.filepath = str(Path(shot["folder"]) / f"{frame:04d}.png")
+            bpy.ops.render.render(write_still=True)
+        print(f"studio: shot {shot['id']} drawn", flush=True)
+
+
+main(json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text()))

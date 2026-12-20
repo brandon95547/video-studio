@@ -1,0 +1,104 @@
+"""Building blocks shared by characters and scenes: colors, simple solids, lights."""
+
+import math
+
+import bmesh
+import bpy
+
+
+def linear(hex_color):
+    """A web color as the linear light values Blender works in."""
+    parts = [int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    return (*[p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts], 1.0)
+
+
+def material(color, rough=0.5, glow=0.0):
+    name = f"{color}-{rough}-{glow}"
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    made = bpy.data.materials.new(name)
+    made.use_nodes = True
+    shader = made.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = linear(color)
+    shader.inputs["Roughness"].default_value = rough
+    if glow:
+        shader.inputs["Emission Color"].default_value = linear(color)
+        shader.inputs["Emission Strength"].default_value = glow
+    return made
+
+
+def add(name, mesh, look, parent=None, at=(0, 0, 0), size=(1, 1, 1), turn=(0, 0, 0), smooth=True):
+    made = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(made)
+    made.parent = parent
+    made.location, made.scale = at, size
+    made.rotation_euler = [math.radians(a) for a in turn]
+    mesh.materials.append(look)
+    for face in mesh.polygons:
+        face.use_smooth = smooth
+    return made
+
+
+def _mesh(name, make):
+    shape = bmesh.new()
+    make(shape)
+    mesh = bpy.data.meshes.new(name)
+    shape.to_mesh(mesh)
+    shape.free()
+    return mesh
+
+
+def ball(name="ball", keep=None):
+    """A sphere of radius 1. keep(co) leaves only part of it, for eyelids and hair."""
+
+    def make(shape):
+        bmesh.ops.create_uvsphere(shape, u_segments=48, v_segments=32, radius=1)
+        if keep:
+            gone = [f for f in shape.faces if not keep(f.calc_center_median())]
+            bmesh.ops.delete(shape, geom=gone, context="FACES")
+
+    return _mesh(name, make)
+
+
+def box(name="box", bevel=0.06):
+    def make(shape):
+        bmesh.ops.create_cube(shape, size=1)
+        if bevel:
+            bmesh.ops.bevel(shape, geom=shape.edges[:], offset=bevel, segments=4, profile=0.5, affect="EDGES")
+
+    return _mesh(name, make)
+
+
+def cylinder(name="cylinder"):
+    def make(shape):
+        bmesh.ops.create_cone(shape, cap_ends=True, segments=48, radius1=1, radius2=1, depth=1)
+        rims = [e for e in shape.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
+        bmesh.ops.bevel(shape, geom=rims, offset=0.04, segments=3, profile=0.5, affect="EDGES")
+
+    return _mesh(name, make)
+
+
+def limb(name, start, end, radius):
+    """A rounded limb between two points, in its parent's space."""
+    along = end - start
+
+    def make(shape):
+        bmesh.ops.create_uvsphere(shape, u_segments=24, v_segments=16, radius=radius)
+        for vert in shape.verts:
+            if vert.co.z > 1e-6:
+                vert.co.z += along.length
+        turn = along.to_track_quat("Z", "Y").to_matrix()
+        bmesh.ops.transform(shape, matrix=turn.to_4x4(), verts=shape.verts)
+        bmesh.ops.translate(shape, vec=start, verts=shape.verts)
+
+    return _mesh(name, make)
+
+
+def area_light(name, at, aim, power, size, color="#ffffff"):
+    light = bpy.data.lights.new(name, "AREA")
+    light.energy, light.size, light.color = power, size, linear(color)[:3]
+    made = bpy.data.objects.new(name, light)
+    bpy.context.scene.collection.objects.link(made)
+    made.location = at
+    made.rotation_euler = (aim - made.location).to_track_quat("-Z", "Y").to_euler()
+    return made

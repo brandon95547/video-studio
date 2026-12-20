@@ -1,0 +1,8 @@
+--only-binary=:all:
+# Last MediaPipe release with an Intel Mac build (docs/adr/0003).
+mediapipe==0.10.21
+numpy<2
+opencv-contrib-python
+pillow
+pytest
+ruff

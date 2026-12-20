@@ -1,0 +1,13 @@
+# Video Studio: what is specific here
+
+- **Run everything through `bin/studio`.** `README.md` has the commands and the storyboard's settings.
+- **Look before saying it works.** After a change to `src/videostudio/blender/`, or to a character or scene, run
+  `bin/studio board <project>` and open the picture. For movement, render a draft and look at several frames.
+- **Draft first.** Render `--final` only once the person has approved a draft.
+- **New looks are data.** A character, scene or template is a JSON file in `library/`. Code changes only when the
+  file format can't say it.
+- **New movement is a performance.** Any source (a face, a sound, later a body) writes the channels in
+  `performance.py`, so it works on every character.
+- **`storyboard.py`, `performance.py` and `paths.py` run inside Blender too:** standard library only.
+- **Blender is 4.5 LTS.** Newer versions don't run on this Intel Mac, so check the 4.5 docs for its Python API.
+- **People's recordings and tracked faces stay in `projects/`,** which git ignores.

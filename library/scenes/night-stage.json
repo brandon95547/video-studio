@@ -1,0 +1,13 @@
+{
+  "about": "Dark stage with eight glowing bars that move with the sound",
+  "backdrop": "#1b1b3a",
+  "ambient": { "color": "#6a6ad0", "strength": 0.25 },
+  "lights": [
+    { "name": "key", "at": [-2.4, -3.4, 3.4], "power": 240, "size": 1.8, "color": "#ffe9d6" },
+    { "name": "left", "at": [-3.0, 1.8, 2.6], "power": 260, "size": 1.4, "color": "#4f7bff" },
+    { "name": "right", "at": [3.0, 1.8, 2.6], "power": 260, "size": 1.4, "color": "#ff4fa3" }
+  ],
+  "props": [
+    { "shape": "bars", "at": [0, 1.9, 0], "width": 3.2, "height": 2.9, "color": "#12b5d8", "glow": 0.45 }
+  ]
+}

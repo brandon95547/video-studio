@@ -1,0 +1,10 @@
+{
+  "name": "Nova",
+  "about": "Guest or co-host: long auburn hair, coral top",
+  "height": 0.96,
+  "hair": "long",
+  "colors": {
+    "skin": "#8a5a3c", "hair": "#6b2a17", "eyes": "#3f6b4a",
+    "top": "#e2674a", "bottom": "#3b3a4a", "shoes": "#1d1d24"
+  }
+}

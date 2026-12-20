@@ -1,0 +1,4 @@
+#!/bin/sh
+# The studio's one command. `bin/studio --help` lists what it does.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$root/src" exec "$root/.venv/bin/python" -m videostudio.cli "$@"

@@ -1,0 +1,10 @@
+{
+  "name": "Milo",
+  "about": "Friendly host: short dark hair, teal top",
+  "height": 1.0,
+  "hair": "short",
+  "colors": {
+    "skin": "#c98a62", "hair": "#2b1b14", "eyes": "#5a3a22",
+    "top": "#1f8a8c", "bottom": "#2c3550", "shoes": "#f2efe8"
+  }
+}
