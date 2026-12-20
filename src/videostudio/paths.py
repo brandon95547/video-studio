@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LIBRARY = ROOT / "library"
 PROJECTS = Path(os.environ.get("STUDIO_PROJECTS", ROOT / "projects"))
 CACHE = ROOT / "cache"
+FIGURES = LIBRARY / "figures"  # characters made from a picture: kept here, out of git
 APP = ROOT / "app" / "dist"
 FACE_MODEL = LIBRARY / "models" / "face_landmarker.task"
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")

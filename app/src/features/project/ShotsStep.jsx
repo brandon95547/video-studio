@@ -13,12 +13,17 @@ function Member({ shot, member, index, change, characters, moves }) {
   return (
     <fieldset className="member">
       <legend>{who}</legend>
-      <Select label="Character" value={member.character} options={inList(characters)} onChange={set('character')} />
+      <Select
+        label="Character"
+        value={member.character}
+        options={inList(characters)}
+        onChange={(key) => change((b) => edit.setCharacter(b, shot.id, index, key, characters))}
+      />
       <Select
         label="Does"
         hint={moves[member.action]?.about}
         value={member.action ?? 'idle'}
-        options={edit.actionsWith(moves)}
+        options={edit.actionsFor(characters[member.character], moves)}
         onChange={act}
       />
       <Choices label="Mood" value={member.mood ?? 'neutral'} options={edit.MOODS} onChange={set('mood')} />

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from . import media, motion, paint, people
 from .capture import sound
-from .paths import BLENDER, LIBRARY, ROOT
+from .paths import BLENDER, FIGURES, LIBRARY, ROOT
+from .storyboard import StoryboardError
 
 QUALITY = {  # percent of full size, and samples per pixel
     "draft": (50, 8),
@@ -24,8 +25,18 @@ class Stopped(RuntimeError):
     """The person stopped the drawing."""
 
 
+FIGURE_ACTIONS = ("idle", "dance")  # all a figure from a picture can do: it has no arms or legs of its own
+
+
 def spec(kind, name):
-    return json.loads((LIBRARY / kind / f"{name}.json").read_text())
+    data = json.loads((LIBRARY / kind / f"{name}.json").read_text())
+    if kind == "characters" and data.get("figure"):
+        file = FIGURES / name / "figure.glb"
+        if not file.is_file():
+            raise StoryboardError(f"{data['name']}'s figure isn't on this computer. Make it again from a picture.")
+        # The stamp changes when the figure is made again, so the shots that show it are drawn again.
+        data |= {"figurePath": str(file), "figureStamp": f"{file.stat().st_size}-{int(file.stat().st_mtime)}"}
+    return data
 
 
 @lru_cache(64)
@@ -43,6 +54,11 @@ def shot_job(shot, folder, board):
     cast = []
     for member in shot.cast:
         data = asdict(member) | {"character": spec("characters", member.character)}
+        moving = data["character"].get("skeleton")  # a skeleton was fitted inside it
+        if data["character"].get("figure") and not moving and member.action not in FIGURE_ACTIONS:
+            raise StoryboardError(
+                f"{data['character']['name']} was made from a picture, so for now it can only stand or dance."
+            )
         if member.action in motion.names():
             data["move"] = motion.load(member.action)
         if member.performance == "sound":
@@ -76,7 +92,9 @@ def run(size, fps, quality, shots, on_frame=None, stop=None):
     scale, samples = QUALITY[quality]
     for shot in shots:
         if shot["style"].get("people"):
-            models = people.ready([m["character"] for m in shot["cast"]])
+            models = people.ready([m["character"] for m in shot["cast"] if not m["character"].get("figure")])
+            models = iter(models)
+            models = [None if m["character"].get("figure") else next(models) for m in shot["cast"]]
             members = [m | {"model": model} for m, model in zip(shot["cast"], models, strict=True)]
             shot["cast"] = members
     job = {"size": size, "fps": fps, "scale": scale, "samples": samples, "shots": shots}

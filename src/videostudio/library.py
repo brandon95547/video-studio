@@ -2,9 +2,10 @@
 
 import json
 import re
+import shutil
 
 from . import people, projects, storyboard
-from .paths import LIBRARY, library_names
+from .paths import FIGURES, LIBRARY, library_names
 from .storyboard import StoryboardError
 
 HAIR = ("short", "long", "bun", "curly", "mohawk", "none")
@@ -26,9 +27,18 @@ def _number(value, low, high, what):
         raise StoryboardError(f"{what} must be from {low} to {high}.")
 
 
+def _check_figure(data):
+    """A character made from a picture: a name, a size, and its figure."""
+    if not set(data) <= {"name", "about", "figure", "height", "skeleton"}:
+        raise StoryboardError("A character made from a picture has a name, an about and a height.")
+    _number(data.get("height", 1.0), *SIZES["height"], "height")
+
+
 def _check_character(data):
     if not str(data.get("name", "")).strip():
         raise StoryboardError("Give the character a name.")
+    if data.get("figure"):
+        return _check_figure(data)
     if data.get("hair") not in HAIR:
         raise StoryboardError(f"Hair must be one of {', '.join(HAIR)}.")
     if data.get("ears", "human") not in EARS:
@@ -92,3 +102,5 @@ def delete(kind, name):
     if users:
         raise StoryboardError(f"It is used in {', '.join(users)}. Change that first.")
     (LIBRARY / kind / f"{name}.json").unlink()
+    if kind == "characters":
+        shutil.rmtree(FIGURES / name, ignore_errors=True)  # and the picture it was made from

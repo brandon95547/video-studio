@@ -12,14 +12,14 @@ from pathlib import Path
 from typing import Literal
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .. import library, produce, projects, storyboard
+from .. import figures, library, produce, projects, storyboard
 from ..paths import APP, CACHE
 from ..storyboard import StoryboardError
 from .jobs import Jobs
@@ -128,6 +128,38 @@ def _summary(name):
     first = _ready_stills(name).get(data["shots"][0]["id"])
     changed = (folder / "storyboard.json").stat().st_mtime
     return {"name": name, "title": data["title"], "shots": len(data["shots"]), "picture": first, "changed": changed}
+
+
+@api.post("/api/figures/{name}")
+async def make_figure(name: str, request: Request, title: str = Query(min_length=1, max_length=60)):
+    """Makes a character from a sent picture. The character is saved once its figure is made."""
+    storyboard.check_name(name)
+    if name in library.everything("characters"):
+        raise StoryboardError("There is already a character with that name.")
+    if jobs.active(f"figure:{name}"):
+        raise StoryboardError("That character is already being made.")
+    if not figures.installed():
+        raise StoryboardError("Making characters from a picture isn't set up. Run bin/setup-pictures.")
+    await _keep_upload(request, figures.keep_picture, name)
+
+    def work(report, stop):
+        try:
+            figures.make(name, report, stop)
+        except BaseException:
+            figures.forget(name)
+            raise
+        library.save("characters", name, {"name": title.strip(), "about": "Made from a picture", "figure": True})
+
+    return jobs.start(f"figure:{name}", "figure", work, busy="That character is already being made.").view()
+
+
+@api.get("/api/figures/{name}/{file}")
+def figure_file(name: str, file: str):
+    """The picture a figure was made from, without its background, and the figure seen from each side."""
+    storyboard.check_name(name)
+    if file != "picture.png" and file not in figures.turnaround(name):
+        return JSONResponse({"error": "That file isn't there."}, 404)
+    return FileResponse(figures.folder_of(name) / file)
 
 
 @api.get("/api/projects")

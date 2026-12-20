@@ -16,7 +16,12 @@ export const ACTIONS = [
   ['dance', 'Dance to the sound'],
 ];
 /** What a character can do: the actions above, then the library's built-in moves. */
-export const actionsWith = (moves) => [...ACTIONS, ...Object.entries(moves).map(([key, move]) => [key, move.name])];
+const actionsWith = (moves) => [...ACTIONS, ...Object.entries(moves).map(([key, move]) => [key, move.name])];
+/** All a character made from a picture can do: it is one solid figure, unless a skeleton was fitted inside it. */
+export const FIGURE_ACTIONS = ['idle', 'dance'];
+const solid = (character) => character?.figure && !character.skeleton;
+export const actionsFor = (character, moves) =>
+  solid(character) ? ACTIONS.filter(([key]) => FIGURE_ACTIONS.includes(key)) : actionsWith(moves);
 export const MOODS = [
   ['neutral', 'Neutral'],
   ['happy', 'Happy'],
@@ -101,6 +106,13 @@ export function setAction(board, id, index, action, moves) {
   const across = Math.round((x > 0 ? x - 2 : x + 2) * 10) / 10;
   const to = moves[action]?.travel ? (member.to ?? [across, y]) : null;
   return editMember(board, id, index, { action, to });
+}
+
+/** Puts another character in a cast's place. One made from a picture stands, if it can't do what the last one did. */
+export function setCharacter(board, id, index, key, characters) {
+  const member = board.shots.find((s) => s.id === id).cast[index];
+  const stays = !solid(characters[key]) || FIGURE_ACTIONS.includes(member.action ?? 'idle');
+  return editMember(board, id, index, stays ? { character: key } : { character: key, action: 'idle', to: null });
 }
 
 /** A new shot after another, with the same scene and cast, and nothing said yet. */

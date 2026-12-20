@@ -20,6 +20,7 @@ class Job:
     state: str = "waiting"  # waiting, running, done, failed or stopped
     done: int = 0
     total: int = 0
+    stage: str | None = None  # what it is doing now, in words, when the work says
     started: float | None = None
     error: str | None = None
     stop: threading.Event = field(default_factory=threading.Event, repr=False)
@@ -28,7 +29,7 @@ class Job:
         left = None
         if self.state == "running" and self.done >= 5:
             left = (time.monotonic() - self.started) / self.done * (self.total - self.done)
-        keys = ("id", "project", "quality", "state", "done", "total", "error")
+        keys = ("id", "project", "quality", "state", "done", "total", "stage", "error")
         return {key: getattr(self, key) for key in keys} | {"secondsLeft": left}
 
 
@@ -46,11 +47,14 @@ class Jobs:
     def get(self, job_id):
         return self._jobs.get(job_id)
 
-    def start(self, project, quality, work):
-        """Runs work(report, stop) when its turn comes. A project has one job at a time."""
+    def start(self, project, quality, work, busy="This video is already being made."):
+        """Runs work(report, stop) when its turn comes. A project has one job at a time.
+
+        One job runs at a time, whatever it makes: each takes all the processor it can get.
+        """
         with self._lock:
             if self.active(project):
-                raise ValueError("This video is already being made.")
+                raise ValueError(busy)
             job = Job(project, quality)
             self._jobs[job.id] = job
         self._pool.submit(self._run, job, work)
@@ -62,17 +66,19 @@ class Jobs:
             return
         job.state, job.started = "running", time.monotonic()
 
-        def report(done, total):
-            job.done, job.total = done, total
+        def report(done, total, stage=None):
+            job.done, job.total, job.stage = done, total, stage
 
         try:
             work(report, job.stop.is_set)
             job.state = "done"
         except Stopped:
             job.state = "stopped"
+        except ValueError as error:  # a mistake the person can fix, said plainly
+            job.state, job.error = "failed", str(error)
         except Exception:
             log.exception("making %s failed", job.project)
-            job.state, job.error = "failed", "The video couldn't be made. The studio's window has the details."
+            job.state, job.error = "failed", f"The {job.quality} couldn't be made. The studio's window has the details."
 
     def stop_all(self):
         for job in self._jobs.values():

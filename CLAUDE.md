@@ -20,6 +20,10 @@
   shot and `blender/moves.py` puts them on any skeleton, so a new move needs no code. A clip from the packs that isn't
   in `library/moves/clips` yet is made by `bin/studio moves`. Look at a new move on a drawn character and a person,
   and for one that goes somewhere, at its feet over several frames: a planted foot must not slide.
+- **Characters from a picture** are figures: one painted shape from Stable Fast 3D (`figures.py`), run in its own
+  Python under `cache/stable-fast-3d` (`bin/setup-pictures`), never the studio's. A figure stands and dances; with
+  `skeleton` on, `blender/figure_rig.py` guesses joints so it can try moves. Pictures stay in `library/figures`, out of
+  git. Look at a new figure from all sides and in a drawn style before saying it works.
 - **New movement is a performance.** Any source (a face, a sound, later a body) writes the channels in
   `performance.py`, so it works on every character.
 - **`storyboard.py`, `performance.py` and `paths.py` run inside Blender too:** standard library only.

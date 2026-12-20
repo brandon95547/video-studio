@@ -1,0 +1,27 @@
+# 12. Characters from a picture are made by Stable Fast 3D, as figures
+
+**Context.** The owner wants to make a character from a picture, with a proper progress bar. This Mac has an Intel
+processor and a 4 GB AMD graphics card, so the image-to-3D tools that need NVIDIA cards are out. Stable Fast 3D
+(Stability AI) was tried on sample pictures: about two minutes a figure on the processor, close to the picture from
+the front, softer and guessed from behind. Its graphics-card path needed more memory than the card has.
+
+**Choice.** A character can be made from one picture. The studio keeps the picture, runs Stable Fast 3D in its own
+Python (`cache/stable-fast-3d`, set up by `bin/setup-pictures` from pinned packages and a small patch), and has
+Blender draw the figure from eight sides for the app to turn. The run says each stage as it starts; the studio turns
+that into a percent from how long each stage took last time, so the bar moves steadily and the time left learns this
+Mac's pace. A figure waits its turn in the same queue as videos: both use every core. Pictures and figures stay in
+`library/figures`, out of git, since a picture may be of a real person, and go with the character when it is deleted.
+
+A figure is one painted shape with no skeleton or face, so it stands, sways and dances as a whole, and keeps its own
+painted colors in every style; the style's ink and paint go over it. As an opt-in, `skeleton` fits the drawn
+characters' skeleton inside it (stretched to its height, legs where the shape splits near the floor, arms to its widest
+point) and weights each point to its nearest bones, so it can play every built-in move.
+
+**Why.** It is the only image-to-3D model that runs on this Mac in minutes. Running it apart keeps its old PyTorch
+(2.2, the last for Intel Macs) away from the studio's packages. A figure that only stands is honest about what one
+picture can give; the skeleton is offered, not forced, because it bends roughly.
+
+**Limits.** The back and sides are guessed. Arms or props held against the body are fused to it. With a skeleton, a
+robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
+No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and
+companies earning under $1M a year.

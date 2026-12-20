@@ -9,9 +9,15 @@ from videostudio import drawing, library, people
 from videostudio.paths import ROOT, library_names
 from videostudio.storyboard import StoryboardError
 
+DESIGNED = [
+    n
+    for n in library_names("characters")
+    if not json.loads((ROOT / "library" / "characters" / f"{n}.json").read_text()).get("figure")
+]
 
-@pytest.mark.parametrize("name", library_names("characters"))
-def test_every_character_is_some_person(name):
+
+@pytest.mark.parametrize("name", DESIGNED)
+def test_every_designed_character_is_some_person(name):  # one made from a picture is its own figure
     character = drawing.spec("characters", name)
     who = people.described(character)
     assert all(who[key] in allowed for key, allowed in people.CHOICES.items())

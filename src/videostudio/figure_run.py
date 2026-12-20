@@ -1,0 +1,54 @@
+"""Makes a 3D figure from one picture with Stable Fast 3D. Runs in that tool's own Python, not the studio's.
+
+    python figure_run.py PICTURE FOLDER
+
+Writes FOLDER/figure.glb and FOLDER/picture.png (the picture without its background), and says each stage on
+its own line as it starts, `stage NAME`, so the studio can show how far along it is.
+"""
+
+import sys
+from pathlib import Path
+
+
+def say(stage):
+    print("stage", stage, flush=True)
+
+
+def main(picture, folder):
+    say("loading")
+    import rembg
+    import torch
+    from PIL import Image
+    from sf3d.system import SF3D
+    from sf3d.utils import remove_background, resize_foreground
+
+    torch.set_num_threads(max(1, (torch.get_num_threads() * 3) // 4))  # leaves room for the rest of the Mac
+    model = SF3D.from_pretrained(
+        "stabilityai/stable-fast-3d", config_name="config.yaml", weight_name="model.safetensors"
+    )
+    model.to("cpu").eval()
+
+    say("background")
+    image = remove_background(Image.open(picture).convert("RGBA"), rembg.new_session())
+    image = resize_foreground(image, 0.85)
+    folder.mkdir(parents=True, exist_ok=True)
+    image.save(folder / "picture.png")
+
+    say("shape")
+    rasterize = model.baker.rasterize
+
+    def painting(*args, **kwargs):  # the shape is made; painting it starts here
+        say("paint")
+        return rasterize(*args, **kwargs)
+
+    model.baker.rasterize = painting
+    with torch.no_grad():
+        mesh, _ = model.run_image(image, bake_resolution=1024, remesh="none", vertex_count=-1)
+
+    say("save")
+    mesh.export(folder / "figure.glb", include_normals=True)
+    say("done")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]))

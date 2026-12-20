@@ -11,3 +11,5 @@ library/models/*.task
 cache/
 node_modules/
 app/dist/
+# Characters made from a picture: the picture may be of a real person.
+library/figures/

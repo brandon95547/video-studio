@@ -11,7 +11,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from videostudio.blender import animate, character, looks, person, scene  # noqa: E402
+from videostudio.blender import animate, character, figures, looks, person, scene  # noqa: E402
 
 
 def settings(size, fps, scale, samples):
@@ -42,7 +42,9 @@ def build(job, shot):
     for number, cast in enumerate(shot["cast"]):
         cast["sound"] = shot["sound"]
         where = (cast["position"], cast["turn"])
-        if shot["style"].get("people"):
+        if cast["character"].get("figure"):
+            made = figures.build(cast["character"], *where)
+        elif shot["style"].get("people"):
             made = person.build(cast["character"], cast["model"], *where)
         else:
             made = character.build(looks.proportions(cast["character"], shot["style"]), *where)

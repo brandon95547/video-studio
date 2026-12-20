@@ -126,8 +126,8 @@ def apply(style, folder):
             for slot in part.material_slots:
                 old = slot.material
                 shader = old.node_tree.nodes.get("Principled BSDF")
-                if not shader:
-                    continue
+                if not shader or shader.inputs["Base Color"].is_linked:
+                    continue  # a figure from a picture keeps its painted colors; ink and paint still go over
                 color = tuple(shader.inputs["Base Color"].default_value)
                 if name == "nose":  # no line goes around it, so its color has to show it
                     color = (*(c * 0.82 for c in color[:3]), 1.0)

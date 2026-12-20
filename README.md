@@ -12,6 +12,20 @@ version for Intel Macs), ffmpeg and Python 3.11. Then:
 bin/setup
 ```
 
+### Characters from a picture (optional)
+
+Uses [Stable Fast 3D](https://huggingface.co/stabilityai/stable-fast-3d) by Stability AI, on the processor. It takes
+about 1.5 GB of software and 5.5 GB of models. The model needs a free Hugging Face account: accept its license on that
+page, then:
+
+```bash
+bin/setup-pictures
+cache/stable-fast-3d/venv/bin/huggingface-cli login
+```
+
+Pictures and the figures made from them stay in `library/figures`, out of git. Stability AI's community license allows
+use by people and companies earning under $1M a year.
+
 ## Use the app
 
 Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
@@ -29,7 +43,11 @@ A video takes six steps, and everything saves by itself:
 5. **Text.** Add captions, timed to the voice, and titles.
 6. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
 
-**Characters** and **Scenes** are designed once and used in any video.
+**Characters** and **Scenes** are designed once and used in any video. A character can also be made **from a
+picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, with a progress bar
+as it goes and a turnaround to check it before you keep it. Such a figure moves as one piece, so it stands and
+dances; its page can let it try every move, which bends it roughly since its joints are a guess. Making them needs
+the optional `bin/setup-pictures` (below).
 
 ## Use the command line
 
@@ -103,6 +121,8 @@ out at the end.
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
+| `src/videostudio/figures.py`, `figure_run.py`, `blender/figures.py`, `figure_look.py`, `figure_rig.py` | Characters from a picture: making the figure, showing it turn, putting it in shots, and the rough skeleton |
+| `tools/stable-fast-3d/` | The 3D tool's pinned packages, and the change that lets it build on an Intel Mac |
 | `src/videostudio/motion.py`, `blender/moves.py`, `move_clips.py` | Built-in moves: what plays when, putting it on any skeleton, and making clips from the animation packs |
 | `src/videostudio/blender/looks.py`, `paint.py` | Art styles: light and color in Blender, then ink, paint and paper on the frames |
 | `src/videostudio/captions.py`, `lettering.py` | When each word is said, and drawing captions and titles |

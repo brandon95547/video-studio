@@ -1,0 +1,87 @@
+diff --git a/sf3d/models/mesh.py b/sf3d/models/mesh.py
+index 6b56cc2..34b91c7 100644
+--- a/sf3d/models/mesh.py
++++ b/sf3d/models/mesh.py
+@@ -5,7 +5,6 @@ from typing import Any, Dict, Optional
+ 
+ import gpytoolbox
+ import numpy as np
+-import pynanoinstantmeshes
+ import torch
+ import torch.nn.functional as F
+ import trimesh
+@@ -161,6 +160,8 @@ class Mesh:
+         v_pos = self.v_pos.detach().cpu().numpy().astype(np.float32)
+         t_pos_idx = self.t_pos_idx.detach().cpu().numpy().astype(np.uint32)
+ 
++        import pynanoinstantmeshes  # only for quad remeshing; it has no Intel Mac build
++
+         new_vert, new_faces = pynanoinstantmeshes.remesh(
+             v_pos,
+             t_pos_idx,
+diff --git a/sf3d/models/network.py b/sf3d/models/network.py
+index 3726b76..37a3cd3 100644
+--- a/sf3d/models/network.py
++++ b/sf3d/models/network.py
+@@ -7,7 +7,10 @@ import torch.nn.functional as F
+ from einops import rearrange
+ from jaxtyping import Float
+ from torch import Tensor
+-from torch.amp import custom_bwd, custom_fwd
++try:
++    from torch.amp import custom_bwd, custom_fwd
++except ImportError:  # PyTorch 2.2 (the last for Intel Macs); used only with CUDA
++    custom_bwd = custom_fwd = None
+ from torch.autograd import Function
+ 
+ from sf3d.models.utils import BaseModule, normalize
+diff --git a/texture_baker/setup.py b/texture_baker/setup.py
+index d0fbf09..5921fda 100644
+--- a/texture_baker/setup.py
++++ b/texture_baker/setup.py
+@@ -34,7 +34,6 @@ def get_extensions():
+         "cxx": [
+             "-O3" if not debug_mode else "-O0",
+             "-fdiagnostics-color=always",
+-            "-fopenmp",
+         ]
+         + ["-march=native"]
+         if use_native_arch
+@@ -43,6 +42,8 @@ def get_extensions():
+             "-O3" if not debug_mode else "-O0",
+         ],
+     }
++    extra_compile_args["cxx"] = list(extra_compile_args["cxx"]) + ["-Xclang", "-fopenmp", "-I" + os.environ["OPENMP_INCLUDE"]]
++    extra_link_args += ["-L" + os.environ["TORCH_LIB"], "-liomp5", "-Wl,-rpath," + os.environ["TORCH_LIB"]]
+     if debug_mode:
+         extra_compile_args["cxx"].append("-g")
+         if platform.system() == "Windows":
+diff --git a/uv_unwrapper/setup.py b/uv_unwrapper/setup.py
+index 7e2dc68..a71d2ed 100644
+--- a/uv_unwrapper/setup.py
++++ b/uv_unwrapper/setup.py
+@@ -25,13 +25,14 @@ def get_extensions():
+         "cxx": [
+             "-O3" if not debug_mode else "-O0",
+             "-fdiagnostics-color=always",
+-            ("-Xclang " if is_mac else "") + "-fopenmp",
+         ]
+         + ["-march=native"]
+         if use_native_arch
+         else []
+         + ["-mmacosx-version-min=10.15"] if is_mac else [],
+     }
++    extra_compile_args["cxx"] = list(extra_compile_args["cxx"]) + ["-Xclang", "-fopenmp", "-I" + os.environ["OPENMP_INCLUDE"]]
++    extra_link_args += ["-L" + os.environ["TORCH_LIB"], "-liomp5", "-Wl,-rpath," + os.environ["TORCH_LIB"]]
+     if debug_mode:
+         extra_compile_args["cxx"].append("-g")
+         extra_compile_args["cxx"].append("-UNDEBUG")
+@@ -56,7 +57,7 @@ def get_extensions():
+             define_macros=define_macros,
+             extra_compile_args=extra_compile_args,
+             extra_link_args=extra_link_args,
+-            libraries=["c10", "torch", "torch_cpu", "torch_python"] + ["omp"]
++            libraries=["c10", "torch", "torch_cpu", "torch_python"]
+             if is_mac
+             else [],
+         )

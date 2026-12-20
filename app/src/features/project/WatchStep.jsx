@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../shared/api.js';
 import { duration } from '../../shared/names.js';
+import { useJob } from '../../shared/useJob.js';
 import { Button, Choices } from '../../shared/ui/controls.jsx';
+import { Progress } from '../../shared/ui/Progress.jsx';
 
 const KINDS = {
   draft: { label: 'Draft', about: 'Half size and quick, to check the timing and the acting.' },
@@ -30,27 +32,17 @@ function useVideos(name, flush) {
     load();
   }, [load]);
 
-  const id = job?.id;
-  useEffect(() => {
-    if (!id) return undefined;
-    const timer = setInterval(async () => {
-      try {
-        const now = await api(`/jobs/${id}`);
-        if (now.state === 'waiting' || now.state === 'running') {
-          setJob(now);
-          return;
-        }
-        clearInterval(timer);
-        if (now.state === 'failed') setError(now.error);
-        load();
-      } catch (e) {
-        clearInterval(timer);
-        setJob(null);
-        setError(e.message);
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [id, load]);
+  useJob(job?.id, {
+    update: setJob,
+    end: (now) => {
+      if (now.state === 'failed') setError(now.error);
+      load();
+    },
+    fail: (e) => {
+      setJob(null);
+      setError(e.message);
+    },
+  });
 
   const make = async (quality) => {
     setError('');
@@ -61,22 +53,6 @@ function useVideos(name, flush) {
     }
   };
   return { videos, job, error, setError, make };
-}
-
-function Progress({ job }) {
-  const part = job.total ? job.done / job.total : 0;
-  const left = job.secondsLeft === null ? '' : `, about ${duration(job.secondsLeft)} left`;
-  return (
-    <div className="progress">
-      <progress value={part} max={1} aria-label={`Making the ${job.quality}`} />
-      <p>
-        {job.state === 'waiting'
-          ? 'Waiting for another video to finish…'
-          : `Making the ${job.quality}: ${Math.round(part * 100)}%${left}`}
-      </p>
-      <Button onClick={() => api(`/jobs/${job.id}`, { method: 'DELETE' })}>Stop</Button>
-    </div>
-  );
 }
 
 export default function WatchStep({ name, draft, board }) {
@@ -110,7 +86,7 @@ export default function WatchStep({ name, draft, board }) {
         {video?.url && !video.current && !job && (
           <p className="notice">You’ve changed the video since this {kind} was made.</p>
         )}
-        {job && <Progress job={job} />}
+        {job && <Progress job={job} what={`the ${job.quality}`} waiting="Waiting for other work to finish…" />}
         {!job && video && !video.current && (
           <>
             <Button kind="primary" onClick={() => make(kind)}>

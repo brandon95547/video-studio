@@ -1,0 +1,51 @@
+#!/bin/sh
+# Gets "character from a picture" ready: Stable Fast 3D (Stability AI), run on this Mac's processor.
+# Optional, and large: about 1.5 GB of software in cache/stable-fast-3d, and 5.5 GB of models.
+# The model is gated: make a Hugging Face account, accept the license at
+# https://huggingface.co/stabilityai/stable-fast-3d, then run `cache/stable-fast-3d/venv/bin/huggingface-cli login`.
+set -e
+cd "$(dirname "$0")/.."
+here="$PWD"
+tool=cache/stable-fast-3d
+mkdir -p "$tool" cache/downloads
+
+# fetch FILE URL SHA256: downloads a file once, and checks it is the one expected.
+fetch() {
+  [ -f "$1" ] || curl -fsSL -o "$1" "$2"
+  echo "$3  $1" | shasum -a 256 -c - >/dev/null
+}
+
+# The code, at the version this was made with, changed to build on an Intel Mac (see the patch).
+if [ ! -d "$tool/src" ]; then
+  git clone -q "${SF3D_GIT:-https://github.com/Stability-AI/stable-fast-3d.git}" "$tool/src"
+  git -C "$tool/src" checkout -q ff21fc4
+  git -C "$tool/src" apply "$here/tools/stable-fast-3d/stable-fast-3d.patch"
+fi
+
+# OpenMP's headers, which Apple's compiler leaves out; the library itself comes with PyTorch.
+fetch cache/downloads/openmp-17.0.6.tar.gz \
+  https://mac.r-project.org/openmp/openmp-17.0.6-darwin20-Release.tar.gz \
+  00ba880e92bfa7caedcfb0ec1451efa60436238f6323befedf83068b2bdd730a
+mkdir -p "$tool/openmp"
+tar -xzf cache/downloads/openmp-17.0.6.tar.gz -C "$tool/openmp"
+
+if [ ! -x "$tool/venv/bin/python" ]; then
+  "${PYTHON:-python3.11}" -m venv "$tool/venv"
+fi
+py="$here/$tool/venv/bin/python"
+"$py" -m pip install -q -r tools/stable-fast-3d/requirements.lock
+
+# Its two compiled parts. Both link PyTorch's OpenMP; a second copy would crash the run.
+site=$("$py" -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+export OPENMP_INCLUDE="$here/$tool/openmp/usr/local/include" TORCH_LIB="$site/torch/lib"
+export USE_METAL=0 USE_NATIVE_ARCH=0  # the Metal build is for Apple's own chips; this Mac's is Intel
+for part in texture_baker uv_unwrapper; do
+  "$py" -m pip install -q --no-build-isolation "$tool/src/$part"
+  library=$(ls "$site/$part"/_C*.so)
+  linked=$(otool -L "$library" | awk '/libiomp5/ {print $1}')
+  install_name_tool -change "$linked" "@loader_path/../functorch/.dylibs/libiomp5.dylib" "$library" 2>/dev/null
+  codesign -f -s - "$library" 2>/dev/null
+done
+
+(cd "$tool/src" && "$py" -c "import sf3d.system")
+echo "Stable Fast 3D is set up. Check it with: bin/studio doctor"

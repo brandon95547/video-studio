@@ -70,10 +70,31 @@ describe('moves', () => {
   const cast = (board) => board.shots[0].cast[0];
 
   test('the moves come after the actions, by their names', () => {
-    expect(b.actionsWith(moves).slice(-2)).toEqual([
+    expect(b.actionsFor({ name: 'Milo' }, moves).slice(-2)).toEqual([
       ['walk', 'Walk'],
       ['jump', 'Jump'],
     ]);
+  });
+
+  test('a character made from a picture can only stand or dance', () => {
+    expect(b.actionsFor({ name: 'Raccoon', figure: true }, moves).map(([key]) => key)).toEqual(['idle', 'dance']);
+  });
+
+  test('putting a figure in a walker’s place makes it stand; a dancer’s place, it keeps dancing', () => {
+    const characters = { raccoon: { figure: true }, milo: {} };
+    const walking = b.setAction(board(), 'hello', 0, 'walk', moves);
+    expect(cast(b.setCharacter(walking, 'hello', 0, 'raccoon', characters))).toMatchObject({
+      character: 'raccoon',
+      action: 'idle',
+      to: null,
+    });
+    const dancing = b.setAction(board(), 'hello', 0, 'dance', moves);
+    expect(cast(b.setCharacter(dancing, 'hello', 0, 'raccoon', characters)).action).toBe('dance');
+    expect(cast(b.setCharacter(walking, 'hello', 0, 'milo', characters)).action).toBe('walk');
+  });
+
+  test('a figure with a skeleton fitted inside can try every move', () => {
+    expect(b.actionsFor({ figure: true, skeleton: true }, moves).slice(-1)).toEqual([['jump', 'Jump']]);
   });
 
   test('a move that goes somewhere gets a place across the stage, and keeps it', () => {

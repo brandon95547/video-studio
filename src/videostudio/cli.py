@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import drawing, media, move_clips, people, performance, produce, projects, storyboard
+from . import drawing, figures, media, move_clips, people, performance, produce, projects, storyboard
 from .paths import BLENDER, FACE_MODEL, FFMPEG, LIBRARY, ROOT, library_names
 
 
@@ -79,6 +79,8 @@ def doctor(args):
     }
     for name, good in checks.items():
         print(f"{'ok     ' if good else 'MISSING'}  {name}")
+    # Optional, and large: only needed to make characters from a picture.
+    print(f"{'ok     ' if figures.installed() else 'not set'}  Characters from a picture (bin/setup-pictures)")
     if not all(checks.values()):
         raise RuntimeError(f"Something is missing. {ROOT / 'README.md'} says how to set it up.")
 

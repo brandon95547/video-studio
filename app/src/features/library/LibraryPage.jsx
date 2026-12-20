@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api } from '../../shared/api.js';
 import { freeName, words } from '../../shared/names.js';
 import { go } from '../../shared/route.js';
 import { useSaved } from '../../shared/useSaved.js';
-import { Button, Choices, Field, SaveState } from '../../shared/ui/controls.jsx';
+import { Button, Choices, Field, SaveState, Slider } from '../../shared/ui/controls.jsx';
 import { Confirm } from '../../shared/ui/Dialog.jsx';
 import CharacterForm from './CharacterForm.jsx';
 import SceneForm from './SceneForm.jsx';
-import { surprise } from './options.js';
+import { SIZES, surprise } from './options.js';
+import Turntable from './Turntable.jsx';
+
+const FromPicture = lazy(() => import('./FromPicture.jsx')); // only when asked for
 
 const KINDS = {
   characters: { title: 'Characters', one: 'character', Form: CharacterForm },
@@ -53,9 +56,15 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
   const { value, change } = draft;
   const [look, setLook] = useState('3d');
   const alt = value.about ?? title(name, value);
+  const figure = kind === 'characters' && value.figure;
+  const [, heightLabel, low, high] = SIZES.find(([key]) => key === 'height');
   return (
     <div className="editor">
-      {kind === 'characters' ? (
+      {figure ? (
+        <div className="seen">
+          <Turntable name={name} title={title(name, value)} />
+        </div>
+      ) : kind === 'characters' ? (
         <div className="seen">
           <Choices label="Show" value={look} options={LOOKS} onChange={setLook} />
           <Picture src={picture(kind, name, draft.saved, look)} alt={alt} />
@@ -81,9 +90,36 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
             )}
           </Field>
         )}
-        <Form value={value} change={change} />
+        {figure ? (
+          <>
+            <Slider
+              label={heightLabel}
+              min={low}
+              max={high}
+              value={value.height ?? 1}
+              show={(v) => `${Math.round(v * 100)}%`}
+              onChange={(next) => change((c) => ({ ...c, height: next }))}
+            />
+            <Choices
+              label="In a shot"
+              value={value.skeleton ? 'moves' : 'still'}
+              options={[
+                ['still', 'Stands and dances'],
+                ['moves', 'Tries every move'],
+              ]}
+              onChange={(next) => change((c) => ({ ...c, skeleton: next === 'moves' }))}
+            />
+            <p className="hint">
+              {value.skeleton
+                ? 'A skeleton is guessed inside it, so it can walk, jump and wave. It bends roughly, and its back is a guess.'
+                : 'Made from a picture, it moves as one piece. It looks its best this way.'}
+            </p>
+          </>
+        ) : (
+          <Form value={value} change={change} />
+        )}
         <div className="panel-foot">
-          <Button onClick={() => draft.flush().then(() => onCopy(value))}>Make a copy</Button>
+          {!figure && <Button onClick={() => draft.flush().then(() => onCopy(value))}>Make a copy</Button>}
           <Button kind="quiet" onClick={onDelete}>
             Delete {one}
           </Button>
@@ -96,6 +132,7 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
 export default function LibraryPage({ kind, name, library, setLibrary }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
+  const [picturing, setPicturing] = useState(false);
   const { title: heading, one } = KINDS[kind];
   const items = library[kind];
   const names = Object.keys(items);
@@ -141,9 +178,12 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
     <div className="page">
       <div className="page-head">
         <h1>{heading}</h1>
-        <Button kind="primary" onClick={create}>
-          New {one}
-        </Button>
+        <div className="page-actions">
+          {kind === 'characters' && <Button onClick={() => setPicturing(true)}>From a picture</Button>}
+          <Button kind="primary" onClick={create}>
+            New {one}
+          </Button>
+        </div>
       </div>
       {error && <p className="notice bad">{error}</p>}
       <nav className="shelf" aria-label={heading}>
@@ -163,6 +203,18 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
         onDelete={() => remove(open)}
       />
       {confirm && <Confirm action={confirm} onClose={() => setConfirm(null)} />}
+      {picturing && (
+        <Suspense fallback={null}>
+          <FromPicture
+            taken={names}
+            onMade={(key, character) => {
+              put(key, character);
+              go(kind, key);
+            }}
+            onClose={() => setPicturing(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
