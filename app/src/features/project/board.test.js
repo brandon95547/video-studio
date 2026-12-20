@@ -64,3 +64,32 @@ test('a video without an art style is in 3D, and changing it keeps the shots', (
   expect(b.styleOf(made)).toBe('anime');
   expect(made.shots).toEqual(board().shots);
 });
+
+describe('moves', () => {
+  const moves = { walk: { name: 'Walk', travel: true }, jump: { name: 'Jump' } };
+  const cast = (board) => board.shots[0].cast[0];
+
+  test('the moves come after the actions, by their names', () => {
+    expect(b.actionsWith(moves).slice(-2)).toEqual([
+      ['walk', 'Walk'],
+      ['jump', 'Jump'],
+    ]);
+  });
+
+  test('a move that goes somewhere gets a place across the stage, and keeps it', () => {
+    const walking = b.setAction(board(), 'hello', 0, 'walk', moves);
+    expect(cast(walking)).toMatchObject({ action: 'walk', to: [2, 0] });
+    const there = b.editMember(walking, 'hello', 0, { to: [-1, 0] });
+    expect(cast(b.setAction(there, 'hello', 0, 'walk', moves)).to).toEqual([-1, 0]);
+  });
+
+  test('from the right of the stage it walks left', () => {
+    const right = b.editMember(board(), 'hello', 0, { position: [1.6, 0] });
+    expect(cast(b.setAction(right, 'hello', 0, 'walk', moves)).to).toEqual([-0.4, 0]);
+  });
+
+  test('a move that stays put drops the place it walked to', () => {
+    const walking = b.setAction(board(), 'hello', 0, 'walk', moves);
+    expect(cast(b.setAction(walking, 'hello', 0, 'jump', moves)).to).toBeNull();
+  });
+});

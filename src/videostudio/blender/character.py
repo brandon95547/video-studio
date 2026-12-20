@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import bpy
 from mathutils import Matrix, Vector
 
-from . import mouth, shapes
+from . import mouth, moves, shapes
 
 BONES = {  # name: (start, end, parent)
     "hips": ((0, 0, 0.55), (0, 0, 0.75), None),
@@ -20,6 +20,29 @@ BONES = {  # name: (start, end, parent)
     "lowerArm.L": ((0.5, 0, 0.83), (0.56, -0.05, 0.54), "upperArm.L"),
     "upperArm.R": ((-0.33, 0, 1.12), (-0.5, 0, 0.83), "chest"),
     "lowerArm.R": ((-0.5, 0, 0.83), (-0.56, -0.05, 0.54), "upperArm.R"),
+    # The knee sits a little forward, so it bends the right way.
+    "thigh.L": ((0.16, 0, 0.5), (0.155, -0.015, 0.32), "hips"),
+    "shin.L": ((0.155, -0.015, 0.32), (0.15, 0, 0.14), "thigh.L"),
+    "foot.L": ((0.15, 0, 0.14), (0.16, -0.15, 0.06), "shin.L"),
+    "thigh.R": ((-0.16, 0, 0.5), (-0.155, -0.015, 0.32), "hips"),
+    "shin.R": ((-0.155, -0.015, 0.32), (-0.15, 0, 0.14), "thigh.R"),
+    "foot.R": ((-0.15, 0, 0.14), (-0.16, -0.15, 0.06), "shin.R"),
+}
+MOVED = {  # the bones a built-in move turns, by the clips' names for them
+    "pelvis": "hips",
+    "spine_03": "chest",
+    "head": "head",
+    **{
+        f"{theirs}_{s.lower()}": f"{ours}.{s}"
+        for s in "LR"
+        for theirs, ours in (
+            ("upperarm", "upperArm"),
+            ("lowerarm", "lowerArm"),
+            ("thigh", "thigh"),
+            ("calf", "shin"),
+            ("foot", "foot"),
+        )
+    },
 }
 HEAD_CENTER = Vector((0, 0, 0.46))  # from the head bone's start
 HEAD_SIZE = Vector((0.52, 0.47, 0.5))
@@ -38,6 +61,7 @@ class Character:
     head: object
     mouth: object
     brow_height: float
+    body: object = None  # how it plays built-in moves (moves.Body)
     wave: tuple = (78, 88)  # how far each part of the arm lifts
     faces: list = field(default_factory=list)
 
@@ -56,6 +80,10 @@ class Character:
             rest = bone.bone.matrix_local.to_3x3()
             bone.rotation_quaternion = (rest.inverted() @ turn.to_matrix() @ rest).to_quaternion()
             bone.keyframe_insert("rotation_quaternion", frame=frame)
+        self.face(frame, face)
+
+    def face(self, frame, face):
+        """Keys the face's channels at one moment."""
         for side, sign in (("Left", 1), ("Right", -1)):
             eye, lid, brow, shut = self.eyes[side], self.lids[side], self.brows[side], face[f"blink{side}"]
             eye.rotation_euler = [math.radians(a) for a in (-22 * face["lookUp"], 0, 28 * face["lookSide"])]
@@ -263,10 +291,12 @@ def build(spec, at=(0, 0), turn=0.0):
 
     shapes.add("torso", shapes.ball(), top, mounts["chest"], (0, 0, 0.1), (0.37 * width, 0.3 * width, 0.46))
     shapes.add("hips", shapes.ball(), legs, mounts["hips"], (0, 0, 0.02), (0.335 * width, 0.28 * width, 0.26))
-    for sign in (1, -1):
-        leg = shapes.limb("leg", Vector((0.16 * sign, 0, 0.14)), Vector((0.15 * sign, 0, 0.5)), 0.125 * limbs)
-        shapes.add("leg", leg, legs, root)
-        shapes.add("shoe", shapes.ball(), shoes, root, (0.16 * sign, -0.06, 0.08), (0.145, 0.21, 0.09))
+    for side, sign in (("L", 1), ("R", -1)):
+        thigh, knee, ankle = (Vector(BONES[f"{part}.{side}"][0]) for part in ("thigh", "shin", "foot"))
+        shapes.add("leg", shapes.limb("leg", Vector(), knee - thigh, 0.125 * limbs), legs, mounts[f"thigh.{side}"])
+        shapes.add("leg", shapes.limb("leg", Vector(), ankle - knee, 0.125 * limbs), legs, mounts[f"shin.{side}"])
+        shoe = Vector((0.16 * sign, -0.06, 0.08)) - ankle
+        shapes.add("shoe", shapes.ball(), shoes, mounts[f"foot.{side}"], shoe, (0.145, 0.21, 0.09))
     for bone, radius in (("upperArm", 0.1 * limbs), ("lowerArm", 0.085 * limbs)):
         for side in ("L", "R"):
             start, end, _ = BONES[f"{bone}.{side}"]
@@ -290,4 +320,8 @@ def build(spec, at=(0, 0), turn=0.0):
     _extras(head, spec.get("extras", []), colors, eye_size)
     _hair(head, spec.get("hair", "short"), shapes.material(colors["hair"], 0.7))
     lips = mouth.build(head, colors["skin"], HEAD_SIZE, HEAD_CENTER.z)
-    return Character(root, rig, eyes, lids, brows, skull, lips, EYE.z + brow_lift(eye_size))
+    legs = {s.lower(): (f"shin.{s}", f"foot.{s}", BONES[f"foot.{s}"][0][0]) for s in "LR"}
+    holds = moves.hold_feet(rig, root, legs)
+    feet = {s.lower(): (holds[s.lower()], f"foot.{s}", f"thigh.{s}") for s in "LR"}
+    body = moves.Body(root, rig, MOVED, "hips", feet)
+    return Character(root, rig, eyes, lids, brows, skull, lips, EYE.z + brow_lift(eye_size), body)

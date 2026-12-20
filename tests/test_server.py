@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from videostudio import drawing, produce, projects, storyboard
+from videostudio import drawing, motion, produce, projects, storyboard
 from videostudio.paths import PROJECTS
 from videostudio.server import main
 
@@ -127,3 +127,14 @@ def test_only_changed_shots_are_drawn_again(app, video, monkeypatch):
     make()
     assert app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
     assert len(drawn) == 4
+
+
+def test_the_app_is_told_each_move_and_whether_it_goes_somewhere(app):
+    moves = app.get("/api/library").json()["moves"]
+    assert set(moves) == set(motion.names())
+    assert moves["walk"] == {
+        "name": "Walk",
+        "about": motion.load("walk")["about"],
+        "travel": True,
+    }
+    assert moves["jump"]["travel"] is None

@@ -84,6 +84,10 @@ def read_library():
         "characters": library.everything("characters"),
         "scenes": library.everything("scenes"),
         "styles": library.everything("styles"),
+        "moves": {
+            name: {k: move.get(k) for k in ("name", "about", "travel")}
+            for name, move in library.everything("moves").items()
+        },
         "voices": projects.voices(),
     }
 

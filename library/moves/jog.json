@@ -1,0 +1,11 @@
+{
+  "name": "Jog",
+  "about": "Jogs to a spot",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Jog_Fwd_Loop"
+    }
+  ]
+}

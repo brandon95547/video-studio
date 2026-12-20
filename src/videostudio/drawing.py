@@ -9,7 +9,7 @@ from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
 
-from . import media, paint, people
+from . import media, motion, paint, people
 from .capture import sound
 from .paths import BLENDER, LIBRARY, ROOT
 
@@ -43,6 +43,8 @@ def shot_job(shot, folder, board):
     cast = []
     for member in shot.cast:
         data = asdict(member) | {"character": spec("characters", member.character)}
+        if member.action in motion.names():
+            data["move"] = motion.load(member.action)
         if member.performance == "sound":
             data["performance"] = heard
         elif member.performance:
@@ -65,7 +67,7 @@ def digest(*parts):
 
 def fingerprint(*parts):
     """Changes whenever the drawing would: with the shot, its library files, or the code that draws it."""
-    code = [*sorted((CODE / "blender").glob("*.py")), CODE / "paint.py"]
+    code = [*sorted((CODE / "blender").glob("*.py")), CODE / "paint.py", CODE / "motion.py"]
     return digest(parts, [file.read_text() for file in code])
 
 

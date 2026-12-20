@@ -1,0 +1,10 @@
+{
+  "name": "On the phone",
+  "about": "Holds a phone to its ear and talks",
+  "parts": [
+    {
+      "pack": "ual2",
+      "clip": "Idle_TalkingPhone_Loop"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Nod yes",
+  "about": "Nods yes",
+  "parts": [
+    {
+      "pack": "ual2",
+      "clip": "Yes",
+      "loop": true
+    }
+  ]
+}

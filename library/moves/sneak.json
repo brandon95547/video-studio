@@ -1,0 +1,11 @@
+{
+  "name": "Sneak",
+  "about": "Creeps to a spot, bent low",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Crouch_Fwd_Loop"
+    }
+  ]
+}

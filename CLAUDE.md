@@ -16,6 +16,10 @@
 - **Realistic people** are made by MPFB, the MakeHuman add-on, which `bin/setup` installs, and kept in
   `cache/people`; only `make_person.py` runs with the add-on. A person takes the same turns and face channels as a
   drawn character (`person.py` `FACE`), so actions, moods and performances need no second version.
+- **Built-in moves are data.** A move is a file in `library/moves` that names clips; `motion.py` lays them out over a
+  shot and `blender/moves.py` puts them on any skeleton, so a new move needs no code. A clip from the packs that isn't
+  in `library/moves/clips` yet is made by `bin/studio moves`. Look at a new move on a drawn character and a person,
+  and for one that goes somewhere, at its feet over several frames: a planted foot must not slide.
 - **New movement is a performance.** Any source (a face, a sound, later a body) writes the channels in
   `performance.py`, so it works on every character.
 - **`storyboard.py`, `performance.py` and `paths.py` run inside Blender too:** standard library only.

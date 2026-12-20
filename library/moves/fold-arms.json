@@ -1,0 +1,10 @@
+{
+  "name": "Arms folded",
+  "about": "Stands with its arms folded",
+  "parts": [
+    {
+      "pack": "ual2",
+      "clip": "Idle_FoldArms_Loop"
+    }
+  ]
+}

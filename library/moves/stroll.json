@@ -1,0 +1,11 @@
+{
+  "name": "Walk tall",
+  "about": "Walks upright and unhurried, shoulders back",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Walk_Formal_Loop"
+    }
+  ]
+}

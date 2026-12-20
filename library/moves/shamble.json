@@ -1,0 +1,11 @@
+{
+  "name": "Shamble",
+  "about": "Lurches to a spot like a zombie",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual2",
+      "clip": "Zombie_Walk_Fwd_Loop"
+    }
+  ]
+}

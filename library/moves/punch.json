@@ -1,0 +1,19 @@
+{
+  "name": "Punch",
+  "about": "Throws a jab and a cross",
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Idle_Loop",
+      "seconds": 0.3
+    },
+    {
+      "pack": "ual1",
+      "clip": "Punch_Jab"
+    },
+    {
+      "pack": "ual1",
+      "clip": "Punch_Cross"
+    }
+  ]
+}

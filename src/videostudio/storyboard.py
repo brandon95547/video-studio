@@ -8,12 +8,13 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import motion
 from .paths import PROJECTS, library_names
 
 FORMATS = {"vertical": (1080, 1920), "wide": (1920, 1080), "square": (1080, 1080)}
 FRAMINGS = ("wide", "medium", "close")
 MOVES = ("still", "push-in", "orbit")
-ACTIONS = ("idle", "wave", "dance")
+ACTIONS = ("idle", "wave", "dance")  # and the built-in moves in library/moves
 MOODS = ("neutral", "happy", "sad", "angry", "surprised", "sleepy")
 CAPTIONS = ("none", "highlight", "word", "box")
 FONTS = ("rounded", "clean", "impact")
@@ -32,7 +33,8 @@ class StoryboardError(ValueError):
 class Cast:
     character: str
     position: tuple = (0.0, 0.0)
-    turn: float = 0.0
+    turn: float = 0.0  # the way it faces when it stands still
+    to: tuple | None = None  # where a move that goes somewhere (walk, run…) takes it
     action: str = "idle"
     mood: str = "neutral"
     performance: str | None = None  # "sound" (the shot's audio), or the name of a captured face
@@ -131,7 +133,8 @@ def parse(data, folder=None):
         shot.cast = [_build(Cast, c, where) for c in shot.cast]
         for cast in shot.cast:
             _choice(cast.character, library_names("characters"), "character", where)
-            _choice(cast.action, ACTIONS, "action", where)
+            _choice(cast.action, (*ACTIONS, *motion.names()), "action", where)
+            _going(cast, where)
             _choice(cast.mood, MOODS, "mood", where)
             if folder and cast.performance not in (None, "sound"):
                 if not (folder / "performances" / f"{cast.performance}.json").is_file():
@@ -153,6 +156,27 @@ def parse(data, folder=None):
     if not isinstance(text.color, str) or not COLOR.match(text.color):
         raise StoryboardError("The text color must look like #ffd23f.")
     return Storyboard(data.get("title", "Untitled"), fmt, fps, shots, text, _music(data.get("music"), folder), style)
+
+
+def _place(value):
+    return (
+        isinstance(value, list | tuple)
+        and len(value) == 2
+        and all(isinstance(v, int | float) and not isinstance(v, bool) and -50 <= v <= 50 for v in value)
+    )
+
+
+def _going(cast, where):
+    """A move that goes somewhere needs a place to go, and only such a move can have one."""
+    if not _place(cast.position):
+        raise StoryboardError(f"{where}: a place is two numbers, across and back.")
+    travels = cast.action in motion.names() and motion.travels(cast.action)
+    if travels and cast.to is None:
+        raise StoryboardError(f"{where}: {cast.character} is set to {cast.action}: say where to.")
+    if cast.to is not None and not travels:
+        raise StoryboardError(f"{where}: only a move that goes somewhere, like walk, can have a place to go to.")
+    if cast.to is not None and not _place(cast.to):
+        raise StoryboardError(f"{where}: a place to go to is two numbers, across and back.")
 
 
 def _music(data, folder):

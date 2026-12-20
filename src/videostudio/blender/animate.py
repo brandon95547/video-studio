@@ -5,6 +5,7 @@ import random
 
 from mathutils import Euler
 
+from .. import motion
 from .. import performance as perf
 from . import mouth
 
@@ -98,8 +99,11 @@ def _body(action, wave, now, loud, beat, seed):
 def animate(character, cast, length, frames, fps, seed):
     """Keys the frames given, of a shot length frames long, on a character of either kind.
 
-    Without a performance the character idles: it breathes, sways and blinks.
+    Without a performance the character idles: it breathes, sways and blinks. A built-in move
+    (walk, jump…) moves the body instead, and the face goes on as before.
     """
+    move = cast.get("move")
+    laid = character.body.plan(move, length / fps, cast) if move else None
     played = cast.get("performance") or {"fps": fps, "channels": {}}
     tracked = played["channels"]
     mood, sound = MOODS[cast.get("mood", "neutral")], cast.get("sound")
@@ -118,6 +122,17 @@ def animate(character, cast, length, frames, fps, seed):
             shut = get(f"eyeBlink{side}") * 1.6 if f"eyeBlink{side}" in tracked else _own_blink(blinks, now)
             return min(1.0, max(get("droop"), shut))
 
+        face = {name: get(name) for name in (*mouth.CHANNELS, *BROWS)}
+        # Lips that meet hold the jaw up, however open it was about to be.
+        face["jawOpen"] = min(1.0, max(0.0, face["jawOpen"])) * (1 - 0.6 * min(1.0, face["mouthClose"]))
+        face |= {"blinkLeft": blink("Left"), "blinkRight": blink("Right")}
+        looks = (get("lookSide"), get("lookUp")) if "lookSide" in tracked else _looks(rests, now)
+        face |= {"lookSide": looks[0], "lookUp": looks[1]}
+        if laid:
+            head = _euler(x=get("headNod"), y=-get("headTilt"), z=get("headTurn")).to_quaternion()
+            character.body.act(frame, motion.sample(laid, now), move["parts"][0]["clip"]["rest"], head)
+            character.face(frame, face)
+            continue
         loud = perf.sample(played, "jawOpen", now)
         turns = _body(cast["action"], character.wave, now, loud, (band(1, 2), band(3, 4, 5), band(6, 7, 8)), seed)
         sway = math.sin(now * 1.1 + seed)
@@ -126,11 +141,5 @@ def animate(character, cast, length, frames, fps, seed):
             y=-get("headTilt") + (0 if "headTilt" in tracked else 2.2 * sway),
             z=get("headTurn") + (0 if "headTurn" in tracked else 3 * math.sin(now * 0.7 + seed)),
         )
-        face = {name: get(name) for name in (*mouth.CHANNELS, *BROWS)}
-        # Lips that meet hold the jaw up, however open it was about to be.
-        face["jawOpen"] = min(1.0, max(0.0, face["jawOpen"])) * (1 - 0.6 * min(1.0, face["mouthClose"]))
-        face |= {"blinkLeft": blink("Left"), "blinkRight": blink("Right")}
-        looks = (get("lookSide"), get("lookUp")) if "lookSide" in tracked else _looks(rests, now)
-        face |= {"lookSide": looks[0], "lookUp": looks[1]}
         character.show(frame, turns, face)
     character.finish(frames)

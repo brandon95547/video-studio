@@ -6,14 +6,21 @@ import { Still, Strip, useStills } from './stills.jsx';
 
 const inList = (items) => Object.entries(items).map(([key, item]) => [key, item.name ?? words(key)]);
 
-function Member({ shot, member, index, change, characters }) {
+function Member({ shot, member, index, change, characters, moves }) {
   const set = (key) => (value) => change((b) => edit.editMember(b, shot.id, index, { [key]: value }));
+  const act = (action) => change((b) => edit.setAction(b, shot.id, index, action, moves));
   const who = characters[member.character]?.name ?? member.character;
   return (
     <fieldset className="member">
       <legend>{who}</legend>
       <Select label="Character" value={member.character} options={inList(characters)} onChange={set('character')} />
-      <Choices label="Does" value={member.action ?? 'idle'} options={edit.ACTIONS} onChange={set('action')} />
+      <Select
+        label="Does"
+        hint={moves[member.action]?.about}
+        value={member.action ?? 'idle'}
+        options={edit.actionsWith(moves)}
+        onChange={act}
+      />
       <Choices label="Mood" value={member.mood ?? 'neutral'} options={edit.MOODS} onChange={set('mood')} />
       <Slider
         label="Place, left to right"
@@ -24,8 +31,19 @@ function Member({ shot, member, index, change, characters }) {
         show={(v) => v.toFixed(1)}
         onChange={(x) => set('position')([x, member.position?.[1] ?? 0])}
       />
+      {member.to && (
+        <Slider
+          label="Goes to, left to right"
+          min={-2}
+          max={2}
+          step={0.1}
+          value={member.to[0]}
+          show={(v) => v.toFixed(1)}
+          onChange={(x) => set('to')([x, member.to[1]])}
+        />
+      )}
       <Slider
-        label="Turned"
+        label={member.to ? 'Turned, once there' : 'Turned'}
         min={-60}
         max={60}
         step={5}
@@ -62,7 +80,15 @@ export default function ShotsStep({ name, draft, board, change, library, first }
           <Choices label="Camera" value={shot.framing ?? 'medium'} options={edit.FRAMINGS} onChange={set('framing')} />
           <Choices label="Camera move" value={shot.move ?? 'still'} options={edit.MOVES} onChange={set('move')} />
           {shot.cast.map((member, i) => (
-            <Member key={i} shot={shot} member={member} index={i} change={change} characters={library.characters} />
+            <Member
+              key={i}
+              shot={shot}
+              member={member}
+              index={i}
+              change={change}
+              characters={library.characters}
+              moves={library.moves}
+            />
           ))}
           {shot.cast.length < edit.MAX_CAST && (
             <Select

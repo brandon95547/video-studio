@@ -48,7 +48,8 @@ def build(job, shot):
             made = character.build(looks.proportions(cast["character"], shot["style"]), *where)
         animate.animate(made, cast, frames, keyed, job["fps"], seed=number + 1)
         top = max(top, made.top)
-    across = [c["position"][0] for c in shot["cast"]]
+    # Where they stand, and where they walk to.
+    across = [c["position"][0] for c in shot["cast"]] + [c["to"][0] for c in shot["cast"] if c.get("to")]
     left, right = (min(across), max(across)) if across else (0.0, 0.0)
     scene.camera(
         shot["framing"],

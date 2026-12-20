@@ -1,0 +1,10 @@
+{
+  "name": "Shake no",
+  "about": "Shakes its head no",
+  "parts": [
+    {
+      "pack": "ual2",
+      "clip": "Idle_No_Loop"
+    }
+  ]
+}

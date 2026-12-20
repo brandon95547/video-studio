@@ -1,0 +1,10 @@
+{
+  "name": "Crouch",
+  "about": "Crouches low and stays there",
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Crouch_Idle_Loop"
+    }
+  ]
+}

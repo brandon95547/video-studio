@@ -1,0 +1,11 @@
+{
+  "name": "Carry",
+  "about": "Walks to a spot with its arms out, as if carrying a box",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual2",
+      "clip": "Walk_Carry_Loop"
+    }
+  ]
+}

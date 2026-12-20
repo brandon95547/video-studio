@@ -15,6 +15,8 @@ export const ACTIONS = [
   ['wave', 'Wave'],
   ['dance', 'Dance to the sound'],
 ];
+/** What a character can do: the actions above, then the library's built-in moves. */
+export const actionsWith = (moves) => [...ACTIONS, ...Object.entries(moves).map(([key, move]) => [key, move.name])];
 export const MOODS = [
   ['neutral', 'Neutral'],
   ['happy', 'Happy'],
@@ -88,6 +90,18 @@ export const editShot = (board, id, edit) => ({
 
 export const editMember = (board, id, index, edit) =>
   editShot(board, id, (s) => ({ cast: s.cast.map((m, i) => (i === index ? { ...m, ...edit } : m)) }));
+
+/**
+ * A move that goes somewhere (walk, run…) needs a place to go to, and only such a move has
+ * one: the server checks the same (storyboard.py). A new place is a little way across the stage.
+ */
+export function setAction(board, id, index, action, moves) {
+  const member = board.shots.find((s) => s.id === id).cast[index];
+  const [x, y] = member.position ?? [0, 0];
+  const across = Math.round((x > 0 ? x - 2 : x + 2) * 10) / 10;
+  const to = moves[action]?.travel ? (member.to ?? [across, y]) : null;
+  return editMember(board, id, index, { action, to });
+}
 
 /** A new shot after another, with the same scene and cast, and nothing said yet. */
 export function addShot(board, after) {

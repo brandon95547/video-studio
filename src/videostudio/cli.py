@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import drawing, media, people, performance, produce, projects, storyboard
+from . import drawing, media, move_clips, people, performance, produce, projects, storyboard
 from .paths import BLENDER, FACE_MODEL, FFMPEG, LIBRARY, ROOT, library_names
 
 
@@ -56,6 +56,13 @@ def open_shot(args):
     print(f"Opened {file}. It is a copy: changes made there don't reach the storyboard.")
 
 
+def moves(args):
+    made = move_clips.make(everything=args.all)
+    for pack, clip in made:
+        print(f"Made {pack} {clip}")
+    print(f"{len(made)} clips made." if made else "Every move's clips are here.")
+
+
 def app(args):
     from .server import main as server
 
@@ -68,6 +75,7 @@ def doctor(args):
         "ffmpeg": shutil.which(FFMPEG) is not None,
         "Face model": FACE_MODEL.is_file(),
         "People (for the Realistic style)": people.installed(),
+        "Moves (walk, run, jump…)": not move_clips.missing(),
     }
     for name, good in checks.items():
         print(f"{'ok     ' if good else 'MISSING'}  {name}")
@@ -96,6 +104,9 @@ def parser():
     made.add_argument("--final", action="store_true")
     made.add_argument("--shot", help="only this shot")
     command("open", open_shot, "Open one shot in Blender to look around").add_argument("shot")
+    command("moves", moves, "Make the clips the built-in moves play", project=False).add_argument(
+        "--all", action="store_true", help="make them all again"
+    )
     command("app", app, "Start the app's server", project=False)
     command("doctor", doctor, "Check that everything the studio needs is here", project=False)
     return top

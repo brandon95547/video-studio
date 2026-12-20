@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import shapes
+from . import moves, shapes
 
 TALL = 2.1  # a person's height in the studio's measure, beside its props
 SIDES = {"L": "l", "R": "r"}
@@ -58,10 +58,11 @@ FACE = {  # face shape: how much of each channel it takes. "rest" is always on, 
 class Person:
     root: object
     skeleton: object
-    body: object
+    skin: object  # the body's mesh, which carries the face's shapes
     feet: dict  # where each foot is held, by side
     base: dict  # each posed bone's turn at rest
     top: float
+    body: object = None  # how it plays built-in moves (moves.Body)
     wave: tuple = (34, 122)  # how far each part of the arm lifts: the elbow stays by the body
 
     def show(self, frame, turns, face):
@@ -84,16 +85,20 @@ class Person:
             rest = self.skeleton.data.bones[name].matrix_local.to_quaternion()
             bones[name].rotation_quaternion = rest.inverted() @ turn @ rest
             bones[name].keyframe_insert("rotation_quaternion", frame=frame)
-        keys, face = self.body.data.shape_keys.key_blocks, face | {"rest": 1.0}
+        self.face(frame, face)
+
+    def face(self, frame, face):
+        """Keys the face's channels at one moment."""
+        keys, face = self.skin.data.shape_keys.key_blocks, face | {"rest": 1.0}
         for name, mix in FACE.items():
             keys[name].value = min(1.0, max(0.0, sum(face[c] * share for c, share in mix.items())))
             keys[name].keyframe_insert("value", frame=frame)
 
     def finish(self, frames):
         """Lets the teeth, lashes, brows and eyes follow the face."""
-        played = self.body.data.shape_keys.animation_data
+        played = self.skin.data.shape_keys.animation_data
         for part in self.skeleton.children:
-            if part != self.body and part.type == "MESH" and part.data.shape_keys:
+            if part != self.skin and part.type == "MESH" and part.data.shape_keys:
                 follows = part.data.shape_keys.animation_data_create()
                 follows.action, follows.action_slot = played.action, played.action_slot
 
@@ -126,23 +131,6 @@ def _color(parts, colors):
                 group["tint"].inputs["Color2"].default_value = (*np.clip(tint, 0.15, 1.6), 1)
 
 
-def _hold_feet(rig, root):
-    """Plants both feet, under the hips. The knees give when the hips move."""
-    feet = {}
-    for s, sign in (("l", 1), ("r", -1)):
-        foot = rig.data.bones[f"foot_{s}"]
-        hold = bpy.data.objects.new(f"foot-{s}", None)
-        bpy.context.scene.collection.objects.link(hold)
-        hold.parent = root
-        hold.matrix_local = Matrix.Translation((0.115 * sign - foot.head_local.x, 0, 0)) @ foot.matrix_local
-        legs = rig.pose.bones[f"calf_{s}"].constraints.new("IK")
-        legs.target, legs.chain_count = hold, 2
-        flat = rig.pose.bones[f"foot_{s}"].constraints.new("COPY_ROTATION")
-        flat.target = hold
-        feet[s] = hold
-    return feet
-
-
 def _glasses(root, rig, eyes):
     points = np.array([rig.matrix_world.inverted() @ eyes.matrix_world @ v.co for v in eyes.data.vertices])
     dark = shapes.material("#17171c", 0.25)
@@ -169,8 +157,8 @@ def build(spec, model, at=(0, 0), turn=0.0):
     bpy.context.scene.collection.objects.link(root)
     for thing in here.objects:
         bpy.context.scene.collection.objects.link(thing)
-    body = next(o for o in here.objects if o.name.split(".")[0] == "body")
-    rig = body.parent
+    skin = next(o for o in here.objects if o.name.split(".")[0] == "body")
+    rig = skin.parent
     rig.parent = root
     parts = [o for o in here.objects if o.type == "MESH"]
     for part in parts:
@@ -201,9 +189,27 @@ def build(spec, model, at=(0, 0), turn=0.0):
                 # Around the knuckles' line, worked out from the hand itself.
                 knuckles = rig.data.bones[f"index_01_{s}"].head_local - rig.data.bones[f"pinky_01_{s}"].head_local
                 base[name] = Quaternion(knuckles.normalized(), math.radians(bend * -sign))
-    feet = _hold_feet(rig, root)
+    # Both feet planted under the hips, a little closer than the model stands them.
+    feet = moves.hold_feet(
+        rig, root, {s: (f"calf_{s}", f"foot_{s}", 0.115 * sign) for s, sign in (("l", 1), ("r", -1))}
+    )
+    fingers = {name: turn for name, turn in base.items() if name.split("_")[0] in CURL}
+    moved = {"pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head"}
+    moved |= {
+        f"{part}_{s}"
+        for s in "lr"
+        for part in ("clavicle", "upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball")
+    }
+    body = moves.Body(
+        root,
+        rig,
+        {name: name for name in moved},
+        "pelvis",
+        {s: (feet[s], f"foot_{s}", f"thigh_{s}") for s in "lr"},
+        fingers,
+    )
     eyes = next(o for o in parts if o.name.split(".")[0] == "eyes")
     bpy.context.view_layer.update()
     if "glasses" in spec.get("extras", []):
         _glasses(root, rig, eyes)
-    return Person(root, rig, body, feet, base, tall * root.scale.x)
+    return Person(root, rig, skin, feet, base, tall * root.scale.x, body)

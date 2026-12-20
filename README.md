@@ -23,7 +23,9 @@ A video takes six steps, and everything saves by itself:
 2. **Sound.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
    character under "Who performs it" and they all play the same take. Add background music for the whole video.
 3. **Style.** Choose the art style of the whole video, Realistic, Cartoon, Anime, Stylized 3D or Illustrated.
-4. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
+4. **Shots.** Choose the scene, the camera and the characters, and what each one does: stand, wave, dance, or a
+   built-in move like walk, run, jump, sneak or talk with hands. A move that goes somewhere gets a place to go to.
+   Each shot's picture is drawn by Blender.
 5. **Text.** Add captions, timed to the voice, and titles.
 6. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
 
@@ -69,7 +71,7 @@ With `"performance": "sound"` the mouth follows the shot's audio instead, with n
 | `line` | what is said |
 | `title`, `title_place` | big words on screen, at the `top` or `center` |
 | `note` | what happens, shown on the storyboard |
-| `cast` | who is in it: `character`, `position` [x, y], `turn` in degrees, `action` (`idle`, `wave`, `dance`), `mood` (`neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`), `performance` |
+| `cast` | who is in it: `character`, `position` [x, y], `turn` in degrees, `action` (`idle`, `wave`, `dance`, or a move from `library/moves`), `to` [x, y] for a move that goes somewhere, `mood` (`neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`), `performance` |
 
 The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`), an `fps` and a `text`: the look of
 the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `place` (`low`, `center`), `font`
@@ -77,6 +79,12 @@ the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `plac
 
 `style` is the art style, a name from `library/styles`; left out, it is `3d`. A character's `person` says how the
 Realistic style draws it: `body`, `features`, `age`, `hair` and `outfit` (see `people.py`).
+
+A **move** is a file in `library/moves` naming the clips it plays, in order. Fifteen come with the studio: walk,
+stroll, jog, run, sneak, carry and shamble go somewhere; jump, talk, phone, fold-arms, nod, shake-head, crouch and
+punch stay in one place. A character that walks faces where it goes, then turns to `turn` once it is there. The
+clips come from Quaternius's Universal Animation Library 1 and 2 (CC0) and are kept in `library/moves/clips`; a new
+move that names another clip from those packs needs `bin/studio moves`, which downloads the packs and makes it.
 
 `music` is a song under the whole video: `file` in the `audio` folder, `volume` (1 is as loud as the voice), `start`
 in seconds into the song, and `duck` (`true` turns it down while someone speaks). It repeats if it is short, and fades
@@ -86,7 +94,7 @@ out at the end.
 
 | Path | What it is |
 | --- | --- |
-| `library/characters`, `scenes`, `styles`, `templates` | What videos are made from: one JSON file each, copied to make another |
+| `library/characters`, `scenes`, `styles`, `moves`, `templates` | What videos are made from: one JSON file each, copied to make another |
 | `projects/<name>/` | One video: storyboard, audio, performances, and what was drawn. Kept on this computer, not in git |
 | `src/videostudio/storyboard.py` | Reads and checks storyboards |
 | `src/videostudio/performance.py` | Movement over time, the one format every source and character shares |
@@ -95,6 +103,7 @@ out at the end.
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
+| `src/videostudio/motion.py`, `blender/moves.py`, `move_clips.py` | Built-in moves: what plays when, putting it on any skeleton, and making clips from the animation packs |
 | `src/videostudio/blender/looks.py`, `paint.py` | Art styles: light and color in Blender, then ink, paint and paper on the frames |
 | `src/videostudio/captions.py`, `lettering.py` | When each word is said, and drawing captions and titles |
 | `src/videostudio/produce.py`, `media.py` | From storyboard to stills and video |

@@ -1,0 +1,20 @@
+{
+  "name": "Jump",
+  "about": "Crouches, jumps and lands",
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Idle_Loop",
+      "seconds": 0.4
+    },
+    {
+      "pack": "ual1",
+      "clip": "Jump_Start",
+      "until": 16
+    },
+    {
+      "pack": "ual1",
+      "clip": "Jump_Land"
+    }
+  ]
+}

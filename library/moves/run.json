@@ -1,0 +1,11 @@
+{
+  "name": "Run",
+  "about": "Sprints to a spot",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Sprint_Loop"
+    }
+  ]
+}

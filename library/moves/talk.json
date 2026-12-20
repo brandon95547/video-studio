@@ -1,0 +1,10 @@
+{
+  "name": "Talk with hands",
+  "about": "Stands and gestures, as people do when they talk",
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Idle_Talking_Loop"
+    }
+  ]
+}

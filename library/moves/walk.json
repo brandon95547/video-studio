@@ -1,0 +1,11 @@
+{
+  "name": "Walk",
+  "about": "Walks to a spot at an easy pace",
+  "travel": true,
+  "parts": [
+    {
+      "pack": "ual1",
+      "clip": "Walk_Loop"
+    }
+  ]
+}
