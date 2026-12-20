@@ -6,6 +6,7 @@ Read by the command line and by Blender, so it uses only the standard library.
 import json
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .paths import PROJECTS, library_names
 
@@ -47,6 +48,17 @@ class Text:
 
 
 @dataclass
+class Music:
+    """A song under the whole video."""
+
+    file: str  # in the project's audio folder
+    name: str = ""  # what the song is called, to show
+    volume: float = 0.3  # 1 is as loud as the voice
+    start: float = 0.0  # seconds into the song
+    duck: bool = True  # quieter while someone speaks
+
+
+@dataclass
 class Shot:
     id: str
     scene: str
@@ -68,6 +80,7 @@ class Storyboard:
     fps: int
     shots: list
     text: Text = field(default_factory=Text)
+    music: Music | None = None
 
     @property
     def size(self):
@@ -136,7 +149,23 @@ def parse(data, folder=None):
     _choice(text.font, FONTS, "font", "The text")
     if not isinstance(text.color, str) or not COLOR.match(text.color):
         raise StoryboardError("The text color must look like #ffd23f.")
-    return Storyboard(data.get("title", "Untitled"), fmt, fps, shots, text)
+    return Storyboard(data.get("title", "Untitled"), fmt, fps, shots, text, _music(data.get("music"), folder))
+
+
+def _music(data, folder):
+    if not data:
+        return None
+    music = _build(Music, data, "The music")
+    for value, low, high, what in ((music.volume, 0, 1, "volume"), (music.start, 0, 36000, "start")):
+        if isinstance(value, bool) or not isinstance(value, int | float) or not low <= value <= high:
+            raise StoryboardError(f"The music: {what} must be a number from {low} to {high}.")
+    if not isinstance(music.duck, bool):
+        raise StoryboardError("The music: duck must be true or false.")
+    if not isinstance(music.file, str) or Path(music.file).name != music.file:
+        raise StoryboardError("The music must be a file in the audio folder.")
+    if folder and not (folder / "audio" / music.file).is_file():
+        raise StoryboardError(f"The music: there is no audio/{music.file}.")
+    return music
 
 
 def folder_of(project):

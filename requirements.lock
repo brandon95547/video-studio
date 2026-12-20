@@ -30,6 +30,7 @@ opt_einsum==3.4.0
 packaging==26.4
 pillow==13.0.0
 pluggy==1.7.0
+pocketsphinx==5.1.1
 protobuf==4.25.9
 pycparser==3.12
 pydantic==2.14.4

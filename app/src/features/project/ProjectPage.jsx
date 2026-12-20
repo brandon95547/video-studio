@@ -10,7 +10,7 @@ import WatchStep from './WatchStep.jsx';
 
 const STEPS = [
   ['script', 'Script', ScriptStep],
-  ['voice', 'Voice', VoiceStep],
+  ['voice', 'Sound', VoiceStep],
   ['shots', 'Shots', ShotsStep],
   ['text', 'Text', TextStep],
   ['watch', 'Watch', WatchStep],

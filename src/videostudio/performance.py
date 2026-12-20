@@ -8,7 +8,10 @@ loudness from bass to treble.
 
 import json
 
-MOUTH = ("jawOpen", "mouthSmile", "mouthPucker")
+MOUTH = (
+    "jawOpen", "mouthSmile", "mouthPucker", "mouthFunnel", "mouthWide", "mouthClose", "lipBite", "tongueUp",
+    "mouthFrown",
+)  # fmt: skip
 EYES = ("eyeBlinkLeft", "eyeBlinkRight", "browUp", "browDown", "lookSide", "lookUp")
 HEAD = ("headTurn", "headNod", "headTilt")
 BANDS = tuple(f"band{i}" for i in range(1, 9))

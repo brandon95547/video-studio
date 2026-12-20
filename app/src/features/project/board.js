@@ -53,6 +53,14 @@ export const textOf = (board) => ({
 
 export const editText = (board, edit) => ({ ...board, text: { ...textOf(board), ...edit } });
 
+/** The server has the same defaults (storyboard.py). */
+export const editMusic = (board, edit) => ({
+  ...board,
+  music: { volume: 0.3, start: 0, duck: true, ...board.music, ...edit },
+});
+
+export const removeMusic = (board) => ({ ...board, music: null });
+
 export const MAX_CAST = 3;
 export const SILENT_SECONDS = 3;
 

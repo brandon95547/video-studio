@@ -15,6 +15,26 @@ export function Field({ label, hint, children }) {
   );
 }
 
+/** Looks like a button, and asks for a file. */
+export function FileButton({ accept, disabled, onFile, children }) {
+  return (
+    <label className={`btn btn-plain ${disabled ? 'is-off' : ''}`}>
+      {children}
+      <input
+        type="file"
+        className="sr-only"
+        accept={accept}
+        disabled={disabled}
+        onChange={(e) => {
+          const [file] = e.target.files;
+          e.target.value = '';
+          if (file) onFile(file);
+        }}
+      />
+    </label>
+  );
+}
+
 /** A choice from a list too long for buttons. options: [[value, label], …] */
 export function Select({ label, hint, value, options, onChange }) {
   return (

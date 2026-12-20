@@ -1,5 +1,7 @@
 """Every ffmpeg call: reading sound, and making the finished video."""
 
+import json
+import math
 import subprocess
 
 import numpy as np
@@ -111,6 +113,49 @@ def join(files, file):
         ]
     )
     listing.unlink()
+
+
+def loudness(file):
+    """How loud a recording sounds over its length, in LUFS, or None if it is silent."""
+    done = subprocess.run(
+        [str(FFMPEG), "-hide_banner", "-i", str(file), "-vn", "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    heard = float(json.loads(done.stderr[done.stderr.rindex("{") : done.stderr.rindex("}") + 1])["input_i"])
+    return heard if heard > -60 else None
+
+
+LOUD = -14  # LUFS: what YouTube, TikTok and Instagram play at
+MOST = 20  # dB; raising a faint recording further only raises its hiss
+
+
+def _gain(file, target):
+    heard = loudness(file)
+    return 0 if heard is None else min(MOST, target - heard)
+
+
+def add_music(video, music, file, volume, start, duck):
+    """Lays a song under a finished video: at an even level, over its whole length, faded at both ends.
+
+    The song starts over if it is shorter than the video. The picture is copied as it is.
+    """
+    length = seconds_of(video)
+    start = start % max(seconds_of(music), 0.1)
+    fade = min(2, length / 4)
+    level = _gain(music, LOUD + 20 * math.log10(max(volume, 0.001)))
+    # A repeated song's clock restarts, so time is counted afresh: the trim and the fades go by it.
+    fades = f"afade=t=in:d=0.3,afade=t=out:st={length - fade}:d={fade}"
+    song = f"[1:a]asetpts=N/SR/TB,atrim=duration={length},volume={level}dB,{fades}"
+    mix = [f"[0:a]volume={_gain(video, LOUD)}dB,asplit[voice][key]", f"{song}[song]"]
+    if duck:
+        # Fast enough to clear the first word, and slow enough to rise only in a real pause.
+        mix.append("[song][key]sidechaincompress=threshold=0.02:ratio=2:attack=40:release=600[under]")
+    else:
+        mix.append("[key]anullsink;[song]anull[under]")
+    mix.append("[voice][under]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=0[out]")
+    _run([FFMPEG, "-v", "error", "-y", "-i", video, "-stream_loop", -1, "-ss", start, "-i", music,
+          "-filter_complex", ";".join(mix), "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac",
+          "-b:a", "192k", "-ar", 48000, "-ac", 2, "-movflags", "+faststart", file])  # fmt: skip
 
 
 def steady(video, file):

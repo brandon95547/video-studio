@@ -179,10 +179,8 @@ def shot_text(name: str, shot: str):
     return Response(out.getvalue(), media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 
-@api.post("/api/projects/{name}/shots/{shot}/recording")
-async def add_recording(name: str, shot: str, request: Request, face: bool = False):
-    folder = storyboard.folder_of(name)
-    storyboard.check_name(shot)
+async def _keep_upload(request, keep, *about):
+    """Takes in a sent file, and hands it to the code that keeps it: keep(*about, file)."""
     with tempfile.TemporaryDirectory() as scratch:
         file, size = Path(scratch) / "recording", 0
         with file.open("wb") as out:
@@ -192,10 +190,22 @@ async def add_recording(name: str, shot: str, request: Request, face: bool = Fal
                     raise StoryboardError(f"That file is over {MAX_UPLOAD // 1_000_000} MB.")
                 out.write(chunk)
         try:
-            return await run_in_threadpool(projects.add_face if face else projects.add_voice, folder, shot, file)
+            return await run_in_threadpool(keep, *about, file)
         except RuntimeError as error:
             log.error("recording can't be read: %s", error)
             raise StoryboardError("That file can't be read. Try an MP4, MOV, MP3, M4A or WAV.") from error
+
+
+@api.post("/api/projects/{name}/shots/{shot}/recording")
+async def add_recording(name: str, shot: str, request: Request, face: bool = False):
+    keep = projects.add_face if face else projects.add_voice
+    return await _keep_upload(request, keep, storyboard.folder_of(name), storyboard.check_name(shot))
+
+
+@api.post("/api/projects/{name}/music")
+async def add_music(name: str, request: Request):
+    """A song for under the whole video. It plays once the storyboard names it."""
+    return await _keep_upload(request, projects.add_voice, storyboard.folder_of(name), "music")
 
 
 @api.post("/api/projects/{name}/shots/{shot}/speak")

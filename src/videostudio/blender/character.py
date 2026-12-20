@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import bpy
 from mathutils import Matrix, Vector
 
-from . import shapes
+from . import mouth, shapes
 
 BONES = {  # name: (start, end, parent)
     "hips": ((0, 0, 0.55), (0, 0, 0.75), None),
@@ -25,7 +25,6 @@ HEAD_CENTER = Vector((0, 0, 0.46))  # from the head bone's start
 HEAD_SIZE = Vector((0.52, 0.47, 0.5))
 EYE = Vector((0.185, -0.375, 0.52))
 EYE_SIZE = 0.115
-MOUTH_Z = 0.265
 
 
 @dataclass
@@ -35,6 +34,7 @@ class Character:
     eyes: dict
     lids: dict
     brows: dict
+    head: object
     mouth: object
     brow_height: float
 
@@ -74,40 +74,14 @@ def on_head(x, z, lift):
     return Vector((x, y - lift, z))
 
 
-def _mouth_points(half_width, opening, curve, drop=0.0):
-    rings, around = 6, 40
-    points = []
-    for ring in range(rings + 1):
-        for step in range(around):
-            angle = 2 * math.pi * step / around
-            x = half_width * ring / rings * math.cos(angle)
-            z = opening * ring / rings * math.sin(angle) + curve * (x / 0.14) ** 2 - drop
-            points.append(on_head(x, MOUTH_Z + z, 0.012))
-    return points, rings, around
-
-
-def _mouth(head, look):
-    closed = (0.125, 0.011, 0.028)
-    points, rings, around = _mouth_points(*closed)
-    faces = [
-        (r * around + s, r * around + (s + 1) % around, (r + 1) * around + (s + 1) % around, (r + 1) * around + s)
-        for r in range(rings)
-        for s in range(around)
-    ]
-    mesh = bpy.data.meshes.new("mouth")
-    mesh.from_pydata(points, [], faces)
-    mouth = shapes.add("mouth", mesh, look, head)
-    mouth.shape_key_add(name="closed")
-    for name, pose in {
-        "jawOpen": (0.115, 0.105, 0.012, 0.055),
-        "mouthSmile": (0.175, 0.016, 0.05),
-        "mouthPucker": (0.05, 0.034, 0.0),
-        "mouthFrown": (0.115, 0.011, -0.04, 0.0),
-    }.items():
-        key = mouth.shape_key_add(name=name)
-        for vert, point in zip(key.data, _mouth_points(*pose)[0], strict=True):
-            vert.co = point
-    return mouth
+def _jaw(skull):
+    """Lets the chin drop when the mouth opens."""
+    skull.shape_key_add(name="closed")
+    key = skull.shape_key_add(name="jawOpen")
+    for vert in key.data:
+        if vert.co.y < 0.35:
+            height = vert.co.z * HEAD_SIZE.z + HEAD_CENTER.z
+            vert.co.z -= mouth.JAW_DROP * mouth.chin(height) * min(1.0, 0.35 - vert.co.y)
 
 
 def brow_lift(eye_size):
@@ -266,16 +240,16 @@ def build(spec, at=(0, 0), turn=0.0):
     head = mounts["head"]
     head.scale = (spec.get("headSize", 1.0),) * 3
     shapes.add("neck", shapes.limb("neck", Vector((0, 0, -0.14)), Vector((0, 0, 0.1)), 0.13), skin, head)
-    shapes.add("head", shapes.ball(), skin, head, HEAD_CENTER, HEAD_SIZE)
+    skull = shapes.add("head", shapes.ball(), skin, head, HEAD_CENTER, HEAD_SIZE)
+    _jaw(skull)
     shapes.add("nose", shapes.ball(), skin, head, on_head(0, 0.4, 0.02), (0.055, 0.06, 0.05))
     inner = shapes.material(spec.get("accent", "#f3b6b0"), 0.7)
     _ears(head, spec.get("ears", "human"), skin, inner)
     eyes, lids, brows = _face(head, colors, eye_size)
     _extras(head, spec.get("extras", []), colors, eye_size)
     _hair(head, spec.get("hair", "short"), shapes.material(colors["hair"], 0.7))
-    return Character(
-        root, rig, eyes, lids, brows, _mouth(head, shapes.material("#3a0f16", 0.6)), EYE.z + brow_lift(eye_size)
-    )
+    lips = mouth.build(head, colors["skin"], HEAD_SIZE, HEAD_CENTER.z)
+    return Character(root, rig, eyes, lids, brows, skull, lips, EYE.z + brow_lift(eye_size))
 
 
 def pose_bone(character, name, turn):

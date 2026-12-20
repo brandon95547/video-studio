@@ -1,5 +1,7 @@
 # 5. Captions come from the script, and go on after drawing
 
+How the moments are found is replaced by [6](0006-each-sound-found-in-the-recording.md). The rest stands.
+
 **Context.** Captions need words and the moment each is said. Speech recognition gives both, at the cost of another
 model to download, and it mishears names.
 

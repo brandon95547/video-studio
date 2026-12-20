@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from videostudio import captions, storyboard
+from videostudio import captions, speech, storyboard
 from videostudio.lettering import Lettering
 from videostudio.media import RATE
 from videostudio.storyboard import Shot, Text
@@ -36,11 +36,6 @@ def test_more_pauses_than_words():
     assert [w.text for w in timed] == ["Wow.", "Yes."]
 
 
-@pytest.mark.parametrize("number, sounds", [(12, 1), (77, 5), (2026, 5), (1900, 4), (300, 3), (1_000_000, 3)])
-def test_numbers_take_as_long_as_they_are_said(number, sounds):
-    assert captions._number_sounds(number) == sounds
-
-
 def test_phrases_are_short_and_end_with_the_sentence():
     groups = captions.phrases(captions.time_words("Go now. This is a much longer thing to say", None, 4.0))
     assert [w.text for w in groups[0]] == ["Go", "now."]
@@ -48,7 +43,7 @@ def test_phrases_are_short_and_end_with_the_sentence():
 
 
 def test_emoji_are_left_out():
-    assert captions.words_of("Hi 🎉 there ✨") == ["Hi", "there"]
+    assert speech.words_of("Hi 🎉 there ✨") == ["Hi", "there"]
 
 
 def lettering(look=None, seconds=2.0, **shot):

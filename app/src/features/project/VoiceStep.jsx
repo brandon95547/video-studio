@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '../../shared/api.js';
-import { Button, Choices, Select, Slider } from '../../shared/ui/controls.jsx';
+import { Button, Choices, FileButton, Select, Slider } from '../../shared/ui/controls.jsx';
 import { clearRecording, editShot, performers, recordingOf, setPerformers, setRecording } from './board.js';
+import Music from './Music.jsx';
 import Recorder from './Recorder.jsx';
 
 const isVideo = (file) => file.type.startsWith('video/');
@@ -54,20 +55,9 @@ function ShotVoice({ name, shot, number, change, library, voice }) {
         <Button disabled={Boolean(busy)} onClick={() => setRecordingWith('face')}>
           Film your face
         </Button>
-        <label className={`btn btn-plain ${busy ? 'is-off' : ''}`}>
+        <FileButton accept="audio/*,video/*" disabled={Boolean(busy)} onFile={(file) => send(file, isVideo(file))}>
           Use a file
-          <input
-            type="file"
-            className="sr-only"
-            accept="audio/*,video/*"
-            disabled={Boolean(busy)}
-            onChange={(e) => {
-              const [file] = e.target.files;
-              e.target.value = '';
-              if (file) send(file, isVideo(file));
-            }}
-          />
-        </label>
+        </FileButton>
         <Button
           disabled={Boolean(busy) || !shot.line?.trim()}
           onClick={() =>
@@ -142,6 +132,7 @@ export default function VoiceStep({ name, board, change, library }) {
           />
         ))}
       </ol>
+      <Music name={name} board={board} change={change} />
     </>
   );
 }

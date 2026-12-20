@@ -140,13 +140,20 @@ def record(folder, quality):
     return json.loads(file.read_text()) if file.is_file() and output(folder, quality).is_file() else None
 
 
+def _song(board):
+    """What of the music is heard, or None. Its name is only for show."""
+    return {k: v for k, v in asdict(board.music).items() if k != "name"} if board.music else None
+
+
 def plan(board, folder, quality):
     """How many frames are left to draw, and whether the video there now is up to date."""
     clips = list(_clips(board, folder, quality))
     made = record(folder, quality)
     return {
         "frames": sum(job["frames"] for _, job, file in clips if not file.is_file()),
-        "current": bool(made) and made["clips"] == [_with_text(board, shot, file).name for shot, _, file in clips],
+        "current": bool(made)
+        and made["clips"] == [_with_text(board, shot, file).name for shot, _, file in clips]
+        and made.get("music") == _song(board),
     }
 
 
@@ -183,12 +190,23 @@ def video(board, folder, quality, only=None, report=None, stop=None):
         finished.append(_with_text(board, shot, file))
         if not finished[-1].is_file():
             _write_text(board, folder, quality, shot, made["frames"], file, finished[-1])
-    media.join(finished, out)
+    music = None if only else board.music
+    if music:
+        with tempfile.TemporaryDirectory(dir=out.parent) as scratch:
+            joined, mixed = Path(scratch) / "joined.mp4", Path(scratch) / "mixed.mp4"
+            media.join(finished, joined)
+            song = folder / "audio" / music.file
+            media.add_music(joined, song, mixed, music.volume, music.start, music.duck)
+            mixed.replace(out)
+    else:
+        media.join(finished, out)
     if not only:
         old = record(folder, quality) or {}
         pace = (time.monotonic() - started) / total if total else old.get("pace")
         names = [file.name for file in finished]
-        out.with_suffix(".json").write_text(json.dumps({"clips": names, "pace": pace, "made": time.time()}))
+        out.with_suffix(".json").write_text(
+            json.dumps({"clips": names, "music": _song(board), "pace": pace, "made": time.time()})
+        )
     return out
 
 

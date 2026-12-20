@@ -6,7 +6,8 @@ import random
 from mathutils import Euler
 
 from .. import performance as perf
-from .character import EYE, on_head, pose_bone
+from . import mouth
+from .character import EYE, HEAD_CENTER, HEAD_SIZE, on_head, pose_bone
 
 LID_OPEN, LID_CLOSED = math.radians(-32), math.radians(88)
 MOODS = {  # what each mood adds to the face, under whatever it is performing
@@ -92,7 +93,7 @@ def animate(character, cast, length, frames, fps, seed):
     tracked = played["channels"]
     mood, sound = MOODS[cast.get("mood", "neutral")], cast.get("sound")
     blinks = _blinks(length / fps, seed)
-    mouth = character.mouth.data.shape_keys.key_blocks
+    jaw, faces = character.head.data.shape_keys.key_blocks["jawOpen"], []
     for frame in frames:
         now = (frame - 1) / fps
 
@@ -118,6 +119,9 @@ def animate(character, cast, length, frames, fps, seed):
         pose_bone(character, "head", head).keyframe_insert("rotation_quaternion", frame=frame)
         for part, path in _face(character, get, blink):
             part.keyframe_insert(path, frame=frame)
-        for name in (*perf.MOUTH, "mouthFrown"):
-            mouth[name].value = min(1.0, max(0.0, get(name)))
-            mouth[name].keyframe_insert("value", frame=frame)
+        faces.append({name: get(name) for name in mouth.CHANNELS})
+        # Lips that meet hold the jaw up, however open it was about to be.
+        jaw.value = min(1.0, max(0.0, faces[-1]["jawOpen"])) * (1 - 0.6 * min(1.0, faces[-1]["mouthClose"]))
+        jaw.keyframe_insert("value", frame=frame)
+        faces[-1]["jawOpen"] = jaw.value
+    mouth.perform(character.mouth, faces, frames, HEAD_SIZE, HEAD_CENTER.z)

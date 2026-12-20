@@ -53,7 +53,7 @@ def create(name, template, title=None, shape=None):
 
 
 def _recordings(data):
-    used = set()
+    used = {f"audio/{data['music']['file']}"} if data.get("music") else set()
     for shot in data.get("shots", []):
         if shot.get("audio"):
             used.add(f"audio/{shot['audio']}")

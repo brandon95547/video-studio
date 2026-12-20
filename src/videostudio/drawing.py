@@ -6,6 +6,7 @@ import math
 import subprocess
 import tempfile
 from dataclasses import asdict
+from functools import lru_cache
 from pathlib import Path
 
 from . import media
@@ -27,11 +28,17 @@ def spec(kind, name):
     return json.loads((LIBRARY / kind / f"{name}.json").read_text())
 
 
+@lru_cache(64)
+def _heard(audio, changed, fps, line):
+    """What a recording does to a mouth and a meter. Kept, since the app asks often and it takes a moment."""
+    return sound.from_file(audio, fps, line)
+
+
 def shot_job(shot, folder, fps):
     """All that decides how a shot looks, with nothing left to look up."""
     audio = folder / "audio" / shot.audio if shot.audio else None
     seconds = shot.seconds or media.seconds_of(audio)
-    heard = sound.from_file(audio, fps) if audio else None
+    heard = _heard(audio, audio.stat().st_mtime, fps, shot.line) if audio else None
     cast = []
     for member in shot.cast:
         data = asdict(member) | {"character": spec("characters", member.character)}

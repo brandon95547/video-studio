@@ -20,8 +20,8 @@ computer. Keep its window open while you work. (It also needs Node 22.12 or late
 A video takes five steps, and everything saves by itself:
 
 1. **Script.** Write what is said and what happens, shot by shot.
-2. **Voice.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
-   character under "Who performs it" and they all play the same take.
+2. **Sound.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
+   character under "Who performs it" and they all play the same take. Add background music for the whole video.
 3. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
 4. **Text.** Add captions, timed to the voice, and titles.
 5. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
@@ -53,7 +53,8 @@ In the storyboard, give a character `"performance": "take1"` and the shot `"audi
 The character copies the mouth, blinks, brows, gaze and head. The video is read on this computer
 and is never sent anywhere.
 
-With `"performance": "sound"` the mouth follows the shot's audio instead, with no video needed.
+With `"performance": "sound"` the mouth follows the shot's audio instead, with no video needed. If the shot's
+`line` is what the recording says, the lips make each of its sounds. If not, they follow the loudness.
 
 ## A shot's settings
 
@@ -73,6 +74,10 @@ The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`), 
 the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `place` (`low`, `center`), `font`
 (`rounded`, `clean`, `impact`) and `color`.
 
+`music` is a song under the whole video: `file` in the `audio` folder, `volume` (1 is as loud as the voice), `start`
+in seconds into the song, and `duck` (`true` turns it down while someone speaks). It repeats if it is short, and fades
+out at the end.
+
 ## How it is put together
 
 | Path | What it is |
@@ -84,6 +89,7 @@ the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `plac
 | `src/videostudio/capture/` | Sources of movement: a face on video, a recording |
 | `src/videostudio/blender/` | The code that runs inside Blender |
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
+| `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/captions.py`, `lettering.py` | When each word is said, and drawing captions and titles |
 | `src/videostudio/produce.py`, `media.py` | From storyboard to stills and video |
 | `src/videostudio/projects.py`, `library.py` | Saving and deleting projects, recordings, characters and scenes |

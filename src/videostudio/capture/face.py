@@ -29,7 +29,12 @@ def _channels(scores, matrix):
     return {
         "jawOpen": s["jawOpen"],
         "mouthSmile": (s["mouthSmileLeft"] + s["mouthSmileRight"]) / 2,
-        "mouthPucker": max(s["mouthPucker"], s["mouthFunnel"]),
+        "mouthPucker": s["mouthPucker"],
+        "mouthFunnel": s["mouthFunnel"],
+        "mouthWide": (s["mouthStretchLeft"] + s["mouthStretchRight"]) / 2,
+        "mouthClose": s["mouthClose"],
+        "lipBite": s["mouthRollLower"],
+        "mouthFrown": (s["mouthFrownLeft"] + s["mouthFrownRight"]) / 2,
         "eyeBlinkLeft": s["eyeBlinkLeft"],
         "eyeBlinkRight": s["eyeBlinkRight"],
         "browUp": max(s["browInnerUp"], (s["browOuterUpLeft"] + s["browOuterUpRight"]) / 2),
