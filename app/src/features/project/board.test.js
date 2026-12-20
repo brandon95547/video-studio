@@ -57,3 +57,10 @@ test('the cast stands side by side as it grows and shrinks', () => {
   expect(places(three)).toEqual([-1.2, 0, 1.2]);
   expect(places(b.removeMember(three, 'hello', 0))).toEqual([-0.6, 0.6]);
 });
+
+test('a video without an art style is in 3D, and changing it keeps the shots', () => {
+  expect(b.styleOf(board())).toBe('3d');
+  const made = b.editStyle(board(), 'anime');
+  expect(b.styleOf(made)).toBe('anime');
+  expect(made.shots).toEqual(board().shots);
+});

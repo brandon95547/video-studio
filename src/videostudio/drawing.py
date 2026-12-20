@@ -9,7 +9,7 @@ from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
 
-from . import media
+from . import media, paint
 from .capture import sound
 from .paths import BLENDER, LIBRARY, ROOT
 
@@ -34,8 +34,9 @@ def _heard(audio, changed, fps, line):
     return sound.from_file(audio, fps, line)
 
 
-def shot_job(shot, folder, fps):
+def shot_job(shot, folder, board):
     """All that decides how a shot looks, with nothing left to look up."""
+    fps = board.fps
     audio = folder / "audio" / shot.audio if shot.audio else None
     seconds = shot.seconds or media.seconds_of(audio)
     heard = _heard(audio, audio.stat().st_mtime, fps, shot.line) if audio else None
@@ -49,6 +50,7 @@ def shot_job(shot, folder, fps):
         cast.append(data)
     return {
         "frames": max(1, math.ceil(seconds * fps)),
+        "style": spec("styles", board.style),
         "scene": spec("scenes", shot.scene),
         "framing": shot.framing,
         "move": shot.move,
@@ -62,8 +64,9 @@ def digest(*parts):
 
 
 def fingerprint(*parts):
-    """Changes whenever the drawing would: with the shot, its library files, or the code Blender runs."""
-    return digest(parts, [file.read_text() for file in sorted((CODE / "blender").glob("*.py"))])
+    """Changes whenever the drawing would: with the shot, its library files, or the code that draws it."""
+    code = [*sorted((CODE / "blender").glob("*.py")), CODE / "paint.py"]
+    return digest(parts, [file.read_text() for file in code])
 
 
 def run(size, fps, quality, shots, on_frame=None, stop=None):
@@ -86,3 +89,8 @@ def run(size, fps, quality, shots, on_frame=None, stop=None):
                     on_frame()
     if blender.returncode:
         raise RuntimeError("Blender stopped:\n" + "".join(lines[-15:]))
+    for shot in shots:
+        if shot["style"]["paint"] and shot["draw"]:
+            paint.frames(Path(shot["folder"]), shot["draw"], shot["style"]["paint"], fps, stop)
+    if stop and stop():
+        raise Stopped("Stopped.")

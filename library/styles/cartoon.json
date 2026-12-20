@@ -1,0 +1,22 @@
+{
+  "name": "Cartoon",
+  "about": "Bold clean outlines and bright flat colors",
+  "shading": "toon",
+  "steps": [
+    0.42
+  ],
+  "shade": "#b9a8cf",
+  "body": {
+    "eyeSize": 1.1
+  },
+  "paint": [
+    {
+      "do": "grade",
+      "saturation": 1.2
+    },
+    {
+      "do": "ink",
+      "width": 0.0042
+    }
+  ]
+}

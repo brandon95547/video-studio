@@ -83,6 +83,7 @@ def read_library():
         "templates": library.everything("templates"),
         "characters": library.everything("characters"),
         "scenes": library.everything("scenes"),
+        "styles": library.everything("styles"),
         "voices": projects.voices(),
     }
 
@@ -101,7 +102,8 @@ def delete_library(kind: str, name: str):
 
 @api.get("/api/library/{kind}/{name}/picture")
 def library_picture(kind: str, name: str):
-    library.check_kind(kind)
+    if kind != "styles":
+        library.check_kind(kind)
     if name not in library.everything(kind):
         raise StoryboardError(f"There is no {name} in the library.")
     CACHE.mkdir(exist_ok=True)

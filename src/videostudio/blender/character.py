@@ -220,15 +220,16 @@ def build(spec, at=(0, 0), turn=0.0):
         mounts[f"upperArm.{side}"].location.x += 0.33 * (width - 1) * sign
         mounts[f"lowerArm.{side}"].location.x += 0.33 * (width - 1) * sign
     skin, top = shapes.material(colors["skin"], 0.55), shapes.material(colors["top"], 0.8)
+    limbs = spec.get("limbs", 1.0)
     legs, shoes = shapes.material(colors["bottom"], 0.8), shapes.material(colors["shoes"], 0.4)
 
     shapes.add("torso", shapes.ball(), top, mounts["chest"], (0, 0, 0.1), (0.37 * width, 0.3 * width, 0.46))
     shapes.add("hips", shapes.ball(), legs, mounts["hips"], (0, 0, 0.02), (0.335 * width, 0.28 * width, 0.26))
     for sign in (1, -1):
-        leg = shapes.limb("leg", Vector((0.16 * sign, 0, 0.14)), Vector((0.15 * sign, 0, 0.5)), 0.125)
+        leg = shapes.limb("leg", Vector((0.16 * sign, 0, 0.14)), Vector((0.15 * sign, 0, 0.5)), 0.125 * limbs)
         shapes.add("leg", leg, legs, root)
         shapes.add("shoe", shapes.ball(), shoes, root, (0.16 * sign, -0.06, 0.08), (0.145, 0.21, 0.09))
-    for bone, radius in (("upperArm", 0.1), ("lowerArm", 0.085)):
+    for bone, radius in (("upperArm", 0.1 * limbs), ("lowerArm", 0.085 * limbs)):
         for side in ("L", "R"):
             start, end, _ = BONES[f"{bone}.{side}"]
             along = Vector(end) - Vector(start)
@@ -242,7 +243,9 @@ def build(spec, at=(0, 0), turn=0.0):
     shapes.add("neck", shapes.limb("neck", Vector((0, 0, -0.14)), Vector((0, 0, 0.1)), 0.13), skin, head)
     skull = shapes.add("head", shapes.ball(), skin, head, HEAD_CENTER, HEAD_SIZE)
     _jaw(skull)
-    shapes.add("nose", shapes.ball(), skin, head, on_head(0, 0.4, 0.02), (0.055, 0.06, 0.05))
+    shapes.add(
+        "nose", shapes.ball(), skin, head, on_head(0, 0.4, 0.02), Vector((0.055, 0.06, 0.05)) * spec.get("nose", 1.0)
+    )
     inner = shapes.material(spec.get("accent", "#f3b6b0"), 0.7)
     _ears(head, spec.get("ears", "human"), skin, inner)
     eyes, lids, brows = _face(head, colors, eye_size)

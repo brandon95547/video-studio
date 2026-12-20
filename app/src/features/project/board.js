@@ -42,6 +42,11 @@ export const TITLE_PLACES = [
   ['top', 'Top'],
   ['center', 'Center'],
 ];
+/** The art style of the video. The server has the same default (storyboard.py). */
+export const styleOf = (board) => board.style ?? '3d';
+
+export const editStyle = (board, style) => ({ ...board, style });
+
 /** How the words on screen look. The server has the same defaults (storyboard.py). */
 export const textOf = (board) => ({
   captions: 'none',

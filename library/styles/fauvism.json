@@ -1,0 +1,46 @@
+{
+  "name": "Fauvism",
+  "about": "Wild, unnatural color in bold areas",
+  "group": "expressionism",
+  "shading": "toon",
+  "steps": [
+    0.35,
+    0.55
+  ],
+  "shade": "#3a6bd0",
+  "palette": [
+    "#e8412f",
+    "#f7a521",
+    "#f6d743",
+    "#2f9e62",
+    "#2b62c4",
+    "#8b3fa8",
+    "#f48fb0",
+    "#19243f"
+  ],
+  "paint": [
+    {
+      "do": "backdrop",
+      "kind": "wash",
+      "colors": [
+        "#f6d743",
+        "#f7a521",
+        "#2f9e62",
+        "#e8412f",
+        "#2b62c4"
+      ]
+    },
+    {
+      "do": "brush",
+      "size": 0.016,
+      "strength": 0.36,
+      "loose": 0.014
+    },
+    {
+      "do": "ink",
+      "width": 0.004,
+      "color": "#1b2a66",
+      "rough": 1.0
+    }
+  ]
+}

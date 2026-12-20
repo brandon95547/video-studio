@@ -1,0 +1,21 @@
+{
+  "name": "European Comics",
+  "about": "Even clear lines around flat, sunny color",
+  "group": "comic-book",
+  "shading": "flat",
+  "paint": [
+    {
+      "do": "grade",
+      "saturation": 0.95,
+      "warmth": 0.03
+    },
+    {
+      "do": "ink",
+      "width": 0.0026
+    },
+    {
+      "do": "paper",
+      "strength": 0.04
+    }
+  ]
+}

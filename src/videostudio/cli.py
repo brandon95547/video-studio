@@ -50,7 +50,7 @@ def open_shot(args):
     if not shot:
         raise storyboard.StoryboardError(f"Shots: {', '.join(s.id for s in plan.shots)}.")
     file = folder / "build" / f"{shot.id}.blend"
-    job = drawing.shot_job(shot, folder, plan.fps) | {"folder": str(folder / "build"), "draw": [], "blend": str(file)}
+    job = drawing.shot_job(shot, folder, plan) | {"folder": str(folder / "build"), "draw": [], "blend": str(file)}
     drawing.run(plan.size, plan.fps, "draft", [job])
     subprocess.run(["open", "-a", str(Path(BLENDER).parents[2]), str(file)], check=True)
     print(f"Opened {file}. It is a copy: changes made there don't reach the storyboard.")

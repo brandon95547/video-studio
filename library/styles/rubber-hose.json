@@ -1,0 +1,41 @@
+{
+  "name": "Rubber Hose Cartoon",
+  "about": "1930s animation: thin limbs, white gloves, old film",
+  "group": "cartoon",
+  "shading": "toon",
+  "steps": [
+    0.36
+  ],
+  "shade": "#9a9a9a",
+  "colors": {
+    "hand": "#ffffff",
+    "shoe": "#141414",
+    "iris": "#101010"
+  },
+  "body": {
+    "limbs": 0.62,
+    "eyeSize": 1.22,
+    "headSize": 1.06
+  },
+  "paint": [
+    {
+      "do": "grade",
+      "saturation": 0,
+      "contrast": 1.2
+    },
+    {
+      "do": "ink",
+      "width": 0.005
+    },
+    {
+      "do": "grade",
+      "saturation": 1,
+      "warmth": 0.035
+    },
+    {
+      "do": "film",
+      "grain": 0.07,
+      "corners": 0.5
+    }
+  ]
+}

@@ -17,14 +17,15 @@ bin/setup
 Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
 computer. Keep its window open while you work. (It also needs Node 22.12 or later.)
 
-A video takes five steps, and everything saves by itself:
+A video takes six steps, and everything saves by itself:
 
 1. **Script.** Write what is said and what happens, shot by shot.
 2. **Sound.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
    character under "Who performs it" and they all play the same take. Add background music for the whole video.
-3. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
-4. **Text.** Add captions, timed to the voice, and titles.
-5. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
+3. **Style.** Choose the art style of the whole video, from 3D to Anime, Surrealism or Rubber Hose Cartoon.
+4. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
+5. **Text.** Add captions, timed to the voice, and titles.
+6. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
 
 **Characters** and **Scenes** are designed once and used in any video.
 
@@ -74,6 +75,8 @@ The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`), 
 the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `place` (`low`, `center`), `font`
 (`rounded`, `clean`, `impact`) and `color`.
 
+`style` is the art style, a name from `library/styles`; left out, it is `3d`.
+
 `music` is a song under the whole video: `file` in the `audio` folder, `volume` (1 is as loud as the voice), `start`
 in seconds into the song, and `duck` (`true` turns it down while someone speaks). It repeats if it is short, and fades
 out at the end.
@@ -82,7 +85,7 @@ out at the end.
 
 | Path | What it is |
 | --- | --- |
-| `library/characters`, `scenes`, `templates` | What videos are made from: one JSON file each, copied to make another |
+| `library/characters`, `scenes`, `styles`, `templates` | What videos are made from: one JSON file each, copied to make another |
 | `projects/<name>/` | One video: storyboard, audio, performances, and what was drawn. Kept on this computer, not in git |
 | `src/videostudio/storyboard.py` | Reads and checks storyboards |
 | `src/videostudio/performance.py` | Movement over time, the one format every source and character shares |
@@ -90,6 +93,7 @@ out at the end.
 | `src/videostudio/blender/` | The code that runs inside Blender |
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
+| `src/videostudio/blender/looks.py`, `paint.py` | Art styles: light and color in Blender, then ink, paint and paper on the frames |
 | `src/videostudio/captions.py`, `lettering.py` | When each word is said, and drawing captions and titles |
 | `src/videostudio/produce.py`, `media.py` | From storyboard to stills and video |
 | `src/videostudio/projects.py`, `library.py` | Saving and deleting projects, recordings, characters and scenes |

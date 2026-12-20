@@ -1,0 +1,48 @@
+{
+  "name": "Surrealism",
+  "about": "A dream: a giant moon, floating spheres, clothes made of sky",
+  "shading": "toon",
+  "steps": [
+    0.3,
+    0.5,
+    0.72
+  ],
+  "shade": "#6f6aa8",
+  "sky": [
+    "torso",
+    "arm",
+    "hair"
+  ],
+  "body": {
+    "eyeSize": 1.12
+  },
+  "paint": [
+    {
+      "do": "backdrop",
+      "kind": "dream",
+      "colors": [
+        "#2f4f8f",
+        "#f0a98a",
+        "#fff1e2",
+        "#d9a066",
+        "#7d4a3c",
+        "#e0603f"
+      ]
+    },
+    {
+      "do": "brush",
+      "size": 0.005,
+      "strength": 0.12
+    },
+    {
+      "do": "glow",
+      "strength": 0.25,
+      "above": 0.7
+    },
+    {
+      "do": "film",
+      "grain": 0.012,
+      "corners": 0.35
+    }
+  ]
+}

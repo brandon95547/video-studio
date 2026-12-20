@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import drawing, media, performance
+from . import drawing, media, performance, storyboard
 from .lettering import Lettering
 
 PORTRAIT = (720, 900)
@@ -44,7 +44,7 @@ def stills(board, folder):
     home = folder / "build" / "stills"
     files, missing = {}, []
     for shot in board.shots:
-        made = drawing.shot_job(shot, folder, board.fps)
+        made = drawing.shot_job(shot, folder, board)
         file = home / f"{shot.id}.{drawing.fingerprint(made, board.size, board.fps)}.webp"
         files[shot.id] = file
         if not file.is_file():
@@ -58,14 +58,16 @@ def stills(board, folder):
 
 
 def portrait(kind, name, home):
-    """A picture of a character, or of a scene with someone in it."""
+    """A picture of a character, or of a scene or a style with someone in it."""
     about = drawing.spec(kind, name)
     someone = about if kind == "characters" else drawing.spec("characters", "milo")
+    scene = about if kind == "scenes" else drawing.spec("scenes", "bright-studio")
     member = {"character": someone, "position": [0, 0], "turn": 0, "action": "idle", "performance": None}
     made = {
         "frames": 60,
-        "scene": drawing.spec("scenes", "bright-studio") if kind == "characters" else about,
-        "framing": "wide",
+        "style": about if kind == "styles" else drawing.spec("styles", storyboard.STYLE),
+        "scene": scene,
+        "framing": "medium" if kind == "styles" else "wide",
         "move": "still",
         "cast": [member],
         "sound": performance.make(30, MID_SONG) if kind == "scenes" else None,
@@ -87,7 +89,7 @@ def _clips(board, folder, quality, only=None):
     """Each shot with the file its clip belongs in. The name changes when the shot does."""
     for shot in board.shots:
         if only in (None, shot.id):
-            made = drawing.shot_job(shot, folder, board.fps)
+            made = drawing.shot_job(shot, folder, board)
             sound = (folder / "audio" / shot.audio).stat().st_mtime if shot.audio else None
             mark = drawing.fingerprint(made, board.size, board.fps, quality, sound)
             yield shot, made, folder / "build" / "clips" / f"{shot.id}.{quality}.{mark}.mp4"
@@ -129,7 +131,7 @@ def _write_text(board, folder, quality, shot, frames, clip, file):
 
 def text_preview(board, folder, shot):
     """A shot's words as a see-through picture, to lay over its still."""
-    frames = drawing.shot_job(shot, folder, board.fps)["frames"]
+    frames = drawing.shot_job(shot, folder, board)["frames"]
     size = tuple(side // 2 for side in board.size)
     return _lettering(board, folder, shot, frames, size).preview()
 

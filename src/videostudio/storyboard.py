@@ -20,6 +20,7 @@ FONTS = ("rounded", "clean", "impact")
 CAPTION_PLACES = ("low", "center")
 TITLE_PLACES = ("top", "center")
 COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+STYLE = "3d"  # the art style of a video that names none
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -81,6 +82,7 @@ class Storyboard:
     shots: list
     text: Text = field(default_factory=Text)
     music: Music | None = None
+    style: str = STYLE
 
     @property
     def size(self):
@@ -143,13 +145,14 @@ def parse(data, folder=None):
     if not isinstance(fps, int) or not 1 <= fps <= 60:
         raise StoryboardError("fps must be a whole number from 1 to 60.")
     fmt = _choice(data.get("format", "vertical"), tuple(FORMATS), "format", "The storyboard")
+    style = _choice(data.get("style", STYLE), library_names("styles"), "style", "The storyboard")
     text = _build(Text, data.get("text", {}), "The text")
     _choice(text.captions, CAPTIONS, "captions", "The text")
     _choice(text.place, CAPTION_PLACES, "place", "The text")
     _choice(text.font, FONTS, "font", "The text")
     if not isinstance(text.color, str) or not COLOR.match(text.color):
         raise StoryboardError("The text color must look like #ffd23f.")
-    return Storyboard(data.get("title", "Untitled"), fmt, fps, shots, text, _music(data.get("music"), folder))
+    return Storyboard(data.get("title", "Untitled"), fmt, fps, shots, text, _music(data.get("music"), folder), style)
 
 
 def _music(data, folder):

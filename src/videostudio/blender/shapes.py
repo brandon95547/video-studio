@@ -8,8 +8,16 @@ import bpy
 
 def linear(hex_color):
     """A web color as the linear light values Blender works in."""
-    parts = [int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-    return (*[p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts], 1.0)
+    return (*undisplay(int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)), 1.0)
+
+
+def display(light):
+    """Linear light as the 0 to 1 values a screen is sent."""
+    return tuple(c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055 for c in light[:3])
+
+
+def undisplay(shown):
+    return tuple(p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in shown)
 
 
 def material(color, rough=0.5, glow=0.0):

@@ -10,6 +10,9 @@
 - **Draft first.** Render `--final` only once the person has approved a draft.
 - **New looks are data.** A character, scene or template is a JSON file in `library/`. Code changes only when the
   file format can't say it.
+- **An art style** is a file in `library/styles`: how Blender lights and colors things (`blender/looks.py`), then the
+  steps painted over each frame, in order (`paint.py`). Nothing in a step may be random from frame to frame, or the
+  picture boils. Look at a new one on two characters, in motion, with a blink.
 - **New movement is a performance.** Any source (a face, a sound, later a body) writes the channels in
   `performance.py`, so it works on every character.
 - **`storyboard.py`, `performance.py` and `paths.py` run inside Blender too:** standard library only.

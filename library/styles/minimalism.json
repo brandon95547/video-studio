@@ -1,0 +1,27 @@
+{
+  "name": "Minimalism",
+  "about": "Simple shapes, few colors, plenty of space",
+  "shading": "flat",
+  "palette": [
+    "#f7f3e3",
+    "#8f9f7c",
+    "#c98a5c",
+    "#5c6b57",
+    "#e6c9a0",
+    "#3d4a42",
+    "#d9a441",
+    "#a85f43"
+  ],
+  "paint": [
+    {
+      "do": "backdrop",
+      "kind": "hills",
+      "colors": [
+        "#f7f3e3",
+        "#eac99a",
+        "#cbd0ae",
+        "#9fae8a"
+      ]
+    }
+  ]
+}

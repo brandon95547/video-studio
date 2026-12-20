@@ -1,0 +1,31 @@
+{
+  "name": "Anime & Manga",
+  "about": "Large eyes, crisp shadows and vibrant color",
+  "shading": "toon",
+  "steps": [
+    0.47
+  ],
+  "shade": "#a79be0",
+  "body": {
+    "eyeSize": 1.36,
+    "nose": 0.42,
+    "limbs": 0.86,
+    "headSize": 1.04
+  },
+  "paint": [
+    {
+      "do": "grade",
+      "saturation": 1.22
+    },
+    {
+      "do": "ink",
+      "width": 0.002,
+      "color": "#2b1b33"
+    },
+    {
+      "do": "glow",
+      "strength": 0.3,
+      "above": 0.75
+    }
+  ]
+}
