@@ -32,16 +32,45 @@ SHAPES = {
 GLIDES = {  # vowels that move from one shape to another
     "AW": ("AA", "UW"), "AY": ("AA", "IH"), "EY": ("EH", "IY"), "OW": ("AO", "UW"), "OY": ("AO", "IH"),
 }  # fmt: skip
+# Made by the tongue alone, so the lips keep the shape of the vowels around them.
+BY_TONGUE = ("T", "D", "N", "L", "K", "G", "NG", "HH")
+LIPS = [MOUTH.index(name) for name in ("mouthWide", "mouthFunnel", "mouthPucker")]
+ROUND = [MOUTH.index(name) for name in ("mouthFunnel", "mouthPucker")]
 MUST_SHOW = ("mouthClose", "lipBite")  # missed for even a moment, these look wrong
 FINE = 200  # steps a second, to flow between sounds
-SOFT = 0.028  # seconds a shape blends into its neighbors
+SOFT = 0.034  # seconds a shape blends into its neighbors
 EARLY = 0.03  # seconds the lips move ahead of the sound
+ROUND_EARLY = 0.04  # seconds sooner still that they round, and they let go as much later
 SHORTEST = 0.055  # seconds a closed mouth has to last to be seen
 
 
 def _target(sound):
     jaw, rest = SHAPES[sound]
     return np.array([{"jawOpen": jaw, **rest}.get(name, 0.0) for name in MOUTH])
+
+
+def _flow(words):
+    """Every sound with its shapes in order: [[shape, start, end, made by the tongue], ...]."""
+    shapes = []
+    for sound, start, end in (s for word in words for s in word.sounds):
+        if sound in GLIDES:
+            first, second = GLIDES[sound]
+            middle = start + (end - start) * 0.55
+            shapes += [[_target(first), start, middle, False], [_target(second) * 0.8, middle, end, False]]
+        elif sound in SHAPES:
+            shapes.append([_target(sound), start, end, sound in BY_TONGUE])
+    for at, (shape, start, end, by_tongue) in enumerate(shapes):
+        if not by_tongue:
+            continue
+        # The nearest sound on each side that does shape the lips, unless a pause lies between.
+        after = next((s for s in shapes[at + 1 :] if not s[3]), None)
+        before = next((s for s in reversed(shapes[:at]) if not s[3]), None)
+        near = [(s[0][LIPS], much) for s, much, gap in (
+            (after, 0.6, after and after[1] - end), (before, 0.4, before and start - before[2])
+        ) if s and gap < 0.25]  # fmt: skip
+        if near:
+            shape[LIPS] = sum(lips * much for lips, much in near) / sum(much for _, much in near)
+    return shapes
 
 
 def _blur(values, seconds):
@@ -61,21 +90,19 @@ def from_words(words, loud, fps):
     def put(shape, start, end):
         track[max(0, int((start - EARLY) * FINE)) : max(0, int(np.ceil((end - EARLY) * FINE)))] = shape
 
-    for word in words:
-        for sound, start, end in word.sounds:
-            if sound in GLIDES:
-                first, second = GLIDES[sound]
-                middle = start + (end - start) * 0.55
-                put(_target(first), start, middle)
-                put(_target(second) * 0.8, middle, end)
-            elif sound in SHAPES:
-                put(_target(sound), start, end)
-            for name in MUST_SHOW:
-                if name in SHAPES.get(sound, (0, {}))[1]:
-                    middle, half = (start + end) / 2 - EARLY, max(SHORTEST, end - start) / 2
-                    away = np.abs(np.arange(steps) / FINE - middle) - half
-                    firm[name] = np.maximum(firm[name], np.clip(1 - away / 0.035, 0, 1))
+    for shape, start, end, _ in _flow(words):
+        put(shape, start, end)
+    for sound, start, end in (s for word in words for s in word.sounds):
+        for name in MUST_SHOW:
+            if name in SHAPES.get(sound, (0, {}))[1]:
+                middle, half = (start + end) / 2 - EARLY, max(SHORTEST, end - start) / 2
+                away = np.abs(np.arange(steps) / FINE - middle) - half
+                firm[name] = np.maximum(firm[name], np.clip(1 - away / 0.035, 0, 1))
 
+    # Rounding starts sooner and ends later than the sound that needs it.
+    reach = int(ROUND_EARLY * FINE)
+    padded = np.pad(track[:, ROUND], ((reach, reach), (0, 0)), mode="edge")
+    track[:, ROUND] = np.max([padded[k : k + steps] for k in range(2 * reach + 1)], axis=0)
     track = _blur(track, SOFT)
     at = np.minimum((np.arange(len(loud)) / fps * FINE).astype(int), steps - 1)
     channels = {name: track[at, i] for i, name in enumerate(MOUTH)}

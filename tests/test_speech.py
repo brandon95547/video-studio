@@ -38,6 +38,20 @@ def test_lips_meet_on_m_and_open_on_ah():
     assert mouth["mouthClose"][3] < 0.1
 
 
+def test_lips_stay_round_through_a_tongue_sound():
+    """In "duke" and "noon", the d, k and n are said with the lips already, or still, rounded."""
+    for word in (("D", "UW", "K"), ("N", "UW", "N")):
+        mouth = lips.from_words(spoken(*word, each=0.15), np.ones(14), 30)["mouthPucker"]
+        assert min(mouth[2], mouth[6], mouth[11]) > 0.5
+    wide = lips.from_words(spoken("D", "IY", "T", each=0.15), np.ones(14), 30)
+    assert wide["mouthWide"][11] > 0.5 and wide["mouthPucker"].max() < 0.05
+
+
+def test_rounding_stops_at_a_pause():
+    words = spoken("UW", each=0.15) + [speech.Word("w", 0.8, 0.95, [("T", 0.8, 0.95)])]
+    assert lips.from_words(words, np.ones(40), 30)["mouthPucker"][25] < 0.1
+
+
 def test_even_a_very_short_closed_sound_is_seen():
     word = [speech.Word("w", 0, 0.5, [("AA", 0, 0.24), ("B", 0.24, 0.27), ("AA", 0.27, 0.5)])]
     for fps in (24, 30, 60):

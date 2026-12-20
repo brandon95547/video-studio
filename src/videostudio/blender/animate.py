@@ -30,7 +30,37 @@ def _blinks(seconds, seed):
 
 
 def _own_blink(times, now):
-    return max((1 - abs(now - t - 0.08) / 0.08 for t in times if 0 <= now - t <= 0.16), default=0.0)
+    """Shut in about 70 ms, and open again at half that speed."""
+    return max((min((now - t) / 0.07, 1 - (now - t - 0.09) / 0.14) for t in times if 0 <= now - t <= 0.23), default=0.0)
+
+
+def _gaze(seconds, seed):
+    """Where the eyes rest, and since when: [(time, side, up)], the same on every render.
+
+    Eyes jump and hold. Mostly they search the face they talk to, in small steps; every few
+    seconds they look away to think, and come back.
+    """
+    chance, at, rests = random.Random(seed * 31 + 7), 0.0, [(0.0, 0.0, 0.0)]
+    away = chance.uniform(2.5, 5.5)
+    while at < seconds:
+        if at >= away:
+            rests.append((at, chance.choice((-1, 1)) * chance.uniform(0.35, 0.6), chance.uniform(-0.3, 0.45)))
+            at += chance.uniform(0.45, 0.95)
+            away = at + chance.uniform(3, 7)
+        else:
+            rests.append((at, chance.uniform(-0.13, 0.13), chance.uniform(-0.09, 0.07)))
+            at += chance.uniform(0.5, 1.7)
+    return rests
+
+
+JUMP = 0.06  # seconds the eyes take from one rest to the next
+
+
+def _looks(rests, now):
+    at = max(i for i, rest in enumerate(rests) if rest[0] <= now)
+    done = min(1.0, (now - rests[at][0]) / JUMP)
+    before, after = rests[max(0, at - 1)], rests[at]
+    return tuple(b + (a - b) * done for b, a in zip(before[1:], after[1:], strict=True))
 
 
 def _euler(x=0.0, y=0.0, z=0.0):
@@ -67,12 +97,13 @@ def _body(character, action, now, loud, beat, seed):
         yield pose_bone(character, name, turn)
 
 
-def _face(character, get, blink):
+def _face(character, get, blink, gaze):
+    side_look, up_look = gaze
     for side, sign in (("Left", 1), ("Right", -1)):
         eye, lid, brow = character.eyes[side], character.lids[side], character.brows[side]
-        eye.rotation_euler = _euler(x=-22 * get("lookUp"), z=28 * get("lookSide"))
+        eye.rotation_euler = _euler(x=-22 * up_look, z=28 * side_look)
         closed = min(1.0, max(get("droop"), blink(side)))
-        lid.rotation_euler.x = LID_OPEN + (LID_CLOSED - LID_OPEN) * closed
+        lid.rotation_euler.x = LID_OPEN - math.radians(10) * up_look * (1 - closed) + (LID_CLOSED - LID_OPEN) * closed
         lift = 0.06 * get("browUp") - 0.045 * get("browDown")
         brow.location = on_head(EYE.x * sign, character.brow_height + lift, 0.02)
         brow.rotation_euler.y = math.radians(
@@ -92,7 +123,7 @@ def animate(character, cast, length, frames, fps, seed):
     played = cast.get("performance") or {"fps": fps, "channels": {}}
     tracked = played["channels"]
     mood, sound = MOODS[cast.get("mood", "neutral")], cast.get("sound")
-    blinks = _blinks(length / fps, seed)
+    blinks, rests = _blinks(length / fps, seed), _gaze(length / fps, seed)
     jaw, faces = character.head.data.shape_keys.key_blocks["jawOpen"], []
     for frame in frames:
         now = (frame - 1) / fps
@@ -117,7 +148,8 @@ def animate(character, cast, length, frames, fps, seed):
             z=get("headTurn") + (0 if "headTurn" in tracked else 3 * math.sin(now * 0.7 + seed)),
         )
         pose_bone(character, "head", head).keyframe_insert("rotation_quaternion", frame=frame)
-        for part, path in _face(character, get, blink):
+        gaze = (get("lookSide"), get("lookUp")) if "lookSide" in tracked else _looks(rests, now)
+        for part, path in _face(character, get, blink, gaze):
             part.keyframe_insert(path, frame=frame)
         faces.append({name: get(name) for name in mouth.CHANNELS})
         # Lips that meet hold the jaw up, however open it was about to be.
