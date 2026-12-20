@@ -14,6 +14,11 @@ FRAMINGS = ("wide", "medium", "close")
 MOVES = ("still", "push-in", "orbit")
 ACTIONS = ("idle", "wave", "dance")
 MOODS = ("neutral", "happy", "sad", "angry", "surprised", "sleepy")
+CAPTIONS = ("none", "highlight", "word", "box")
+FONTS = ("rounded", "clean", "impact")
+CAPTION_PLACES = ("low", "center")
+TITLE_PLACES = ("top", "center")
+COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -32,6 +37,16 @@ class Cast:
 
 
 @dataclass
+class Text:
+    """How the words on screen look, in every shot."""
+
+    captions: str = "none"
+    place: str = "low"
+    font: str = "rounded"
+    color: str = "#ffd23f"  # the word being said, and the line under a title
+
+
+@dataclass
 class Shot:
     id: str
     scene: str
@@ -41,6 +56,8 @@ class Shot:
     audio: str | None = None
     note: str = ""  # what happens
     line: str = ""  # what is said
+    title: str = ""  # big words on screen
+    title_place: str = "top"
     cast: list = field(default_factory=list)
 
 
@@ -50,6 +67,7 @@ class Storyboard:
     format: str
     fps: int
     shots: list
+    text: Text = field(default_factory=Text)
 
     @property
     def size(self):
@@ -88,6 +106,7 @@ def parse(data, folder=None):
         _choice(shot.scene, library_names("scenes"), "scene", where)
         _choice(shot.framing, FRAMINGS, "framing", where)
         _choice(shot.move, MOVES, "move", where)
+        _choice(shot.title_place, TITLE_PLACES, "title place", where)
         if shot.seconds is None and not shot.audio:
             raise StoryboardError(f"{where}: give it seconds, or audio to take its length from.")
         if shot.seconds is not None and shot.seconds <= 0:
@@ -111,7 +130,13 @@ def parse(data, folder=None):
     if not isinstance(fps, int) or not 1 <= fps <= 60:
         raise StoryboardError("fps must be a whole number from 1 to 60.")
     fmt = _choice(data.get("format", "vertical"), tuple(FORMATS), "format", "The storyboard")
-    return Storyboard(data.get("title", "Untitled"), fmt, fps, shots)
+    text = _build(Text, data.get("text", {}), "The text")
+    _choice(text.captions, CAPTIONS, "captions", "The text")
+    _choice(text.place, CAPTION_PLACES, "place", "The text")
+    _choice(text.font, FONTS, "font", "The text")
+    if not isinstance(text.color, str) or not COLOR.match(text.color):
+        raise StoryboardError("The text color must look like #ffd23f.")
+    return Storyboard(data.get("title", "Untitled"), fmt, fps, shots, text)
 
 
 def folder_of(project):

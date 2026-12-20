@@ -50,12 +50,13 @@ def shot_job(shot, folder, fps):
     }
 
 
+def digest(*parts):
+    return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:12]
+
+
 def fingerprint(*parts):
-    """Changes whenever the drawing would: with the shot, its library files, or the drawing code."""
-    made = hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode())
-    for file in sorted((CODE / "blender").glob("*.py")):
-        made.update(file.read_bytes())
-    return made.hexdigest()[:12]
+    """Changes whenever the drawing would: with the shot, its library files, or the code Blender runs."""
+    return digest(parts, [file.read_text() for file in sorted((CODE / "blender").glob("*.py"))])
 
 
 def run(size, fps, quality, shots, on_frame=None, stop=None):

@@ -7,6 +7,8 @@ import numpy as np
 from .paths import FFMPEG, FFPROBE
 
 RATE = 16000
+# Every clip is encoded alike, which is what lets them be joined without encoding again.
+H264 = ("-c:v", "libx264", "-crf", 20, "-preset", "medium", "-pix_fmt", "yuv420p")
 
 
 def _run(command, **options):
@@ -57,14 +59,7 @@ def encode_shot(frames, fps, seconds, audio, file):
             "apad",
             "-t",
             seconds,
-            "-c:v",
-            "libx264",
-            "-crf",
-            20,
-            "-preset",
-            "medium",
-            "-pix_fmt",
-            "yuv420p",
+            *H264,
             "-c:a",
             "aac",
             "-b:a",
@@ -78,6 +73,19 @@ def encode_shot(frames, fps, seconds, audio, file):
             file,
         ]
     )
+
+
+def overlay(video, pictures, fps, file):
+    """Lays see-through pictures over a clip. pictures: [(file, seconds)], shown one after another."""
+    listing = file.with_suffix(".txt")
+    # ffmpeg ignores the last picture's length unless the picture is named once more.
+    lines = [f"file '{picture}'\nduration {seconds:.6f}\n" for picture, seconds in pictures]
+    listing.write_text("".join(lines) + f"file '{pictures[-1][0]}'\n")
+    lay = f"[1:v]fps={fps},format=rgba[text];[0:v][text]overlay=eof_action=repeat:shortest=0,format=yuv420p"
+    _run([FFMPEG, "-v", "error", "-y", "-i", video, "-f", "concat", "-safe", 0, "-i", listing,
+          "-filter_complex", lay, "-t", seconds_of(video), *H264, "-c:a", "copy", "-movflags", "+faststart",
+          file])  # fmt: skip
+    listing.unlink()
 
 
 def join(files, file):

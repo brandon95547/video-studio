@@ -23,6 +23,36 @@ export const MOODS = [
   ['surprised', 'Surprised'],
   ['sleepy', 'Sleepy'],
 ];
+export const CAPTIONS = [
+  ['none', 'None'],
+  ['highlight', 'Follow the words'],
+  ['word', 'One word at a time'],
+  ['box', 'Plain box'],
+];
+export const CAPTION_PLACES = [
+  ['low', 'Low'],
+  ['center', 'Center'],
+];
+export const FONTS = [
+  ['rounded', 'Rounded'],
+  ['clean', 'Clean'],
+  ['impact', 'Impact'],
+];
+export const TITLE_PLACES = [
+  ['top', 'Top'],
+  ['center', 'Center'],
+];
+/** How the words on screen look. The server has the same defaults (storyboard.py). */
+export const textOf = (board) => ({
+  captions: 'none',
+  place: 'low',
+  font: 'rounded',
+  color: '#ffd23f',
+  ...board.text,
+});
+
+export const editText = (board, edit) => ({ ...board, text: { ...textOf(board), ...edit } });
+
 export const MAX_CAST = 3;
 export const SILENT_SECONDS = 3;
 
@@ -50,7 +80,7 @@ export const editMember = (board, id, index, edit) =>
 export function addShot(board, after) {
   const at = board.shots.findIndex((s) => s.id === after);
   const like = board.shots[at];
-  const made = { ...withoutRecording(like), id: nextId(board), note: '', line: '', seconds: SILENT_SECONDS };
+  const made = { ...withoutRecording(like), id: nextId(board), note: '', line: '', title: '', seconds: SILENT_SECONDS };
   return { ...board, shots: board.shots.toSpliced(at + 1, 0, made) };
 }
 

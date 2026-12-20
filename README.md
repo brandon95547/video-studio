@@ -17,13 +17,14 @@ bin/setup
 Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
 computer. Keep its window open while you work. (It also needs Node 22.12 or later.)
 
-A video takes four steps, and everything saves by itself:
+A video takes five steps, and everything saves by itself:
 
 1. **Script.** Write what is said and what happens, shot by shot.
 2. **Voice.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
    character under "Who performs it" and they all play the same take.
 3. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
-4. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
+4. **Text.** Add captions, timed to the voice, and titles.
+5. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
 
 **Characters** and **Scenes** are designed once and used in any video.
 
@@ -64,10 +65,13 @@ With `"performance": "sound"` the mouth follows the shot's audio instead, with n
 | `seconds` | its length; left out, it is as long as its audio |
 | `audio` | a file in the project's `audio` folder |
 | `line` | what is said |
+| `title`, `title_place` | big words on screen, at the `top` or `center` |
 | `note` | what happens, shown on the storyboard |
 | `cast` | who is in it: `character`, `position` [x, y], `turn` in degrees, `action` (`idle`, `wave`, `dance`), `mood` (`neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`), `performance` |
 
-The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`) and an `fps`.
+The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`), an `fps` and a `text`: the look of
+the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `place` (`low`, `center`), `font`
+(`rounded`, `clean`, `impact`) and `color`.
 
 ## How it is put together
 
@@ -80,6 +84,7 @@ The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`) a
 | `src/videostudio/capture/` | Sources of movement: a face on video, a recording |
 | `src/videostudio/blender/` | The code that runs inside Blender |
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
+| `src/videostudio/captions.py`, `lettering.py` | When each word is said, and drawing captions and titles |
 | `src/videostudio/produce.py`, `media.py` | From storyboard to stills and video |
 | `src/videostudio/projects.py`, `library.py` | Saving and deleting projects, recordings, characters and scenes |
 | `src/videostudio/server/` | The app's server: thin routes over the modules above, and the queue of videos |

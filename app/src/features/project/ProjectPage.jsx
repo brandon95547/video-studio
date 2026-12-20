@@ -4,6 +4,7 @@ import { useSaved } from '../../shared/useSaved.js';
 import { SaveState } from '../../shared/ui/controls.jsx';
 import ScriptStep from './ScriptStep.jsx';
 import ShotsStep from './ShotsStep.jsx';
+import TextStep from './TextStep.jsx';
 import VoiceStep from './VoiceStep.jsx';
 import WatchStep from './WatchStep.jsx';
 
@@ -11,6 +12,7 @@ const STEPS = [
   ['script', 'Script', ScriptStep],
   ['voice', 'Voice', VoiceStep],
   ['shots', 'Shots', ShotsStep],
+  ['text', 'Text', TextStep],
   ['watch', 'Watch', WatchStep],
 ];
 

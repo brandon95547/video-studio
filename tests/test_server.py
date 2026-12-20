@@ -106,6 +106,7 @@ def test_only_changed_shots_are_drawn_again(app, video, monkeypatch):
 
     monkeypatch.setattr(drawing, "run", fake_run)
     monkeypatch.setattr(produce.media, "encode_shot", lambda frames, fps, seconds, audio, file: file.write_bytes(b"x"))
+    monkeypatch.setattr(produce.media, "overlay", lambda clip, pictures, fps, file: file.write_bytes(b"x"))
     monkeypatch.setattr(produce.media, "join", lambda files, file: file.write_bytes(b"x"))
 
     def make():
@@ -119,4 +120,10 @@ def test_only_changed_shots_are_drawn_again(app, video, monkeypatch):
     app.put(f"/api/projects/{video}", json=data)
     assert not app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
     make()
+    assert len(drawn) == 4
+    data["shots"][0]["title"] = "New words"
+    app.put(f"/api/projects/{video}", json=data)
+    assert not app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
+    make()
+    assert app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
     assert len(drawn) == 4

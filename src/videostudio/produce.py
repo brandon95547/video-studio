@@ -3,11 +3,15 @@
 import json
 import math
 import shutil
+import tempfile
 import time
+from dataclasses import asdict
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 from . import drawing, media, performance
+from .lettering import Lettering
 
 PORTRAIT = (720, 900)
 # A moment of music, so a scene's moving parts show in its picture.
@@ -89,6 +93,47 @@ def _clips(board, folder, quality, only=None):
             yield shot, made, folder / "build" / "clips" / f"{shot.id}.{quality}.{mark}.mp4"
 
 
+# Read once, with the code itself: a server left running draws with what it loaded, not what is on disk now.
+TEXT_CODE = [(drawing.CODE / name).read_text() for name in ("captions.py", "lettering.py")]
+
+
+def _lettering(board, folder, shot, frames, size):
+    sound = media.samples(folder / "audio" / shot.audio) if shot.audio else None
+    return Lettering(shot, board.text, board.format, size, frames / board.fps, sound)
+
+
+def _with_text(board, shot, clip):
+    """The file for a shot's clip with its words on it, or the clip itself if it has none.
+
+    The words are laid over the finished clip, so changing them never draws the shot again.
+    """
+    captioned = shot.line.strip() and board.text.captions != "none"
+    if not (captioned or shot.title.strip()):
+        return clip
+    words = (asdict(board.text), shot.title, shot.title_place, shot.line if captioned else "")
+    mark = drawing.digest(clip.name, words, TEXT_CODE)
+    return clip.parent.parent / "texted" / f"{clip.name.rsplit('.', 2)[0]}.{mark}.mp4"
+
+
+def _write_text(board, folder, quality, shot, frames, clip, file):
+    scale = drawing.QUALITY[quality][0] / 100
+    size = tuple(round(side * scale) for side in board.size)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        pictures = _lettering(board, folder, shot, frames, size).write(Path(scratch), board.fps)
+        part = file.with_name("part-" + file.name)
+        media.overlay(clip, pictures, board.fps, part)
+        part.rename(file)
+    _prune(file.parent, f"{shot.id}.{quality}.*.mp4", [file])
+
+
+def text_preview(board, folder, shot):
+    """A shot's words as a see-through picture, to lay over its still."""
+    frames = drawing.shot_job(shot, folder, board.fps)["frames"]
+    size = tuple(side // 2 for side in board.size)
+    return _lettering(board, folder, shot, frames, size).preview()
+
+
 def record(folder, quality):
     """What a finished video was made from, and how fast, or None."""
     file = output(folder, quality).with_suffix(".json")
@@ -101,7 +146,7 @@ def plan(board, folder, quality):
     made = record(folder, quality)
     return {
         "frames": sum(job["frames"] for _, job, file in clips if not file.is_file()),
-        "current": bool(made) and made["clips"] == [file.name for _, _, file in clips],
+        "current": bool(made) and made["clips"] == [_with_text(board, shot, file).name for shot, _, file in clips],
     }
 
 
@@ -133,11 +178,16 @@ def video(board, folder, quality, only=None, report=None, stop=None):
         _prune(file.parent, f"{shot.id}.{quality}.*.mp4", [file])
     out = output(folder, quality, only)
     out.parent.mkdir(exist_ok=True)
-    media.join([file for _, _, file in clips], out)
+    finished = []
+    for shot, made, file in clips:
+        finished.append(_with_text(board, shot, file))
+        if not finished[-1].is_file():
+            _write_text(board, folder, quality, shot, made["frames"], file, finished[-1])
+    media.join(finished, out)
     if not only:
         old = record(folder, quality) or {}
         pace = (time.monotonic() - started) / total if total else old.get("pace")
-        names = [file.name for _, _, file in clips]
+        names = [file.name for file in finished]
         out.with_suffix(".json").write_text(json.dumps({"clips": names, "pace": pace, "made": time.time()}))
     return out
 

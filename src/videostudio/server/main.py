@@ -1,5 +1,6 @@
 """The app's server. It answers only this computer, and every route calls the studio's own code."""
 
+import io
 import logging
 import os
 import shutil
@@ -13,7 +14,7 @@ from typing import Literal
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -164,6 +165,18 @@ def draw_stills(name: str):
         board, folder = storyboard.load(name)
         files = produce.stills(board, folder)
     return {shot: f"/media/{name}/stills/{file.name}" for shot, file in files.items()}
+
+
+@api.get("/api/projects/{name}/shots/{shot}/text")
+def shot_text(name: str, shot: str):
+    """The shot's captions and title, to lay over its still."""
+    board, folder = storyboard.load(name)
+    found = next((s for s in board.shots if s.id == shot), None)
+    if not found:
+        raise StoryboardError("That shot isn't in this video.")
+    out = io.BytesIO()
+    produce.text_preview(board, folder, found).save(out, "WEBP", lossless=True, method=1)
+    return Response(out.getvalue(), media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 
 @api.post("/api/projects/{name}/shots/{shot}/recording")

@@ -1,31 +1,10 @@
-import { useEffect, useState } from 'react';
-import { api } from '../../shared/api.js';
+import { useState } from 'react';
 import { words } from '../../shared/names.js';
 import { Button, Choices, Select, Slider } from '../../shared/ui/controls.jsx';
 import * as edit from './board.js';
+import { Still, Strip, useStills } from './stills.jsx';
 
 const inList = (items) => Object.entries(items).map(([key, item]) => [key, item.name ?? words(key)]);
-
-/** The shots' pictures, drawn again after each save. The old ones stay until then. */
-function useStills(name, first, { saved, busy }) {
-  const [stills, setStills] = useState(first);
-  const [state, setState] = useState({ drawn: -1, error: '' });
-  useEffect(() => {
-    let old = false;
-    api(`/projects/${name}/stills`).then(
-      (next) => {
-        if (old) return;
-        setStills(next);
-        setState({ drawn: saved, error: '' });
-      },
-      (e) => !old && setState({ drawn: saved, error: e.message }),
-    );
-    return () => {
-      old = true;
-    };
-  }, [name, saved]);
-  return { stills, drawing: busy || state.drawn !== saved, error: state.error };
-}
 
 function Member({ shot, member, index, change, characters }) {
   const set = (key) => (value) => change((b) => edit.editMember(b, shot.id, index, { [key]: value }));
@@ -66,22 +45,15 @@ export default function ShotsStep({ name, draft, board, change, library, first }
   const [chosen, setChosen] = useState(board.shots[0].id);
   const shot = board.shots.find((s) => s.id === chosen) ?? board.shots[0];
   const set = (key) => (value) => change((b) => edit.editShot(b, shot.id, { [key]: value }));
-  const picture = (id) =>
-    stills[id] ? <img src={stills[id]} alt="" /> : <span className="muted">{drawing ? 'Drawing…' : 'No picture'}</span>;
   return (
     <>
-      <div className="strip" role="group" aria-label="Shots">
-        {board.shots.map((s, i) => (
-          <button key={s.id} type="button" aria-pressed={s.id === shot.id} onClick={() => setChosen(s.id)}>
-            <span className={`frame ${board.format}`}>{picture(s.id)}</span>
-            <span>Shot {i + 1}</span>
-          </button>
-        ))}
-      </div>
+      <Strip board={board} stills={stills} drawing={drawing} chosen={shot.id} onChoose={setChosen} />
       {error && <p className="notice bad">{error}</p>}
       <div className="editor">
         <div className={`stage ${drawing ? 'is-waiting' : ''}`} aria-busy={drawing}>
-          <div className={`frame ${board.format}`}>{picture(shot.id)}</div>
+          <div className={`frame ${board.format}`}>
+            <Still src={stills[shot.id]} drawing={drawing} />
+          </div>
           {drawing && stills[shot.id] && <span className="chip">Drawing…</span>}
           {shot.note && <p className="muted">{shot.note}</p>}
         </div>
