@@ -1,0 +1,264 @@
+"""The app's server. It answers only this computer, and every route calls the studio's own code."""
+
+import logging
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Literal
+
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .. import library, produce, projects, storyboard
+from ..paths import APP, CACHE
+from ..storyboard import StoryboardError
+from .jobs import Jobs
+
+PORT = int(os.environ.get("PORT", 5210))
+MAX_UPLOAD = int(os.environ.get("MAX_UPLOAD_MB", 1000)) * 1_000_000
+MEDIA = {"audio": "audio", "out": "out", "stills": "build/stills"}
+log = logging.getLogger("videostudio")
+jobs = Jobs()
+pictures = threading.Lock()  # stills and portraits are drawn one Blender at a time
+
+
+@asynccontextmanager
+async def lifespan(_):
+    yield
+    jobs.stop_all()
+
+
+api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+api.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+
+
+@api.middleware("http")
+async def only_our_own_page(request: Request, call_next):
+    """Another website open in the same browser can't make changes here."""
+    origin = request.headers.get("origin")
+    if request.method != "GET" and origin and origin.split("://")[-1].split(":")[0] not in ("localhost", "127.0.0.1"):
+        return JSONResponse({"error": "Not allowed from another site."}, 403)
+    return await call_next(request)
+
+
+@api.exception_handler(ValueError)
+async def mistake(_, error):
+    return JSONResponse({"error": str(error)}, 400)
+
+
+@api.exception_handler(Exception)
+async def failure(_, error):
+    log.error("request failed", exc_info=error)
+    return JSONResponse({"error": "Something went wrong. The studio's window has the details."}, 500)
+
+
+class NewProject(BaseModel):
+    title: str = Field(min_length=1, max_length=80)
+    template: str
+    format: Literal["vertical", "wide", "square"]
+
+
+class Speak(BaseModel):
+    line: str = Field(max_length=5000)
+    voice: str
+
+
+class Render(BaseModel):
+    quality: Literal["draft", "final"]
+
+
+@api.get("/api/library")
+def read_library():
+    return {
+        "templates": library.everything("templates"),
+        "characters": library.everything("characters"),
+        "scenes": library.everything("scenes"),
+        "voices": projects.voices(),
+    }
+
+
+@api.put("/api/library/{kind}/{name}")
+def save_library(kind: str, name: str, data: dict):
+    library.save(kind, name, data)
+    return {}
+
+
+@api.delete("/api/library/{kind}/{name}")
+def delete_library(kind: str, name: str):
+    library.delete(kind, name)
+    return {}
+
+
+@api.get("/api/library/{kind}/{name}/picture")
+def library_picture(kind: str, name: str):
+    library.check_kind(kind)
+    if name not in library.everything(kind):
+        raise StoryboardError(f"There is no {name} in the library.")
+    CACHE.mkdir(exist_ok=True)
+    with pictures:
+        file = produce.portrait(kind, name, CACHE)
+    return FileResponse(file, headers={"Cache-Control": "no-cache"})
+
+
+def _ready_stills(name):
+    home = projects.PROJECTS / name / "build" / "stills"
+    return {file.name.split(".")[0]: f"/media/{name}/stills/{file.name}" for file in home.glob("*.webp")}
+
+
+def _summary(name):
+    data, folder = storyboard.read(name)
+    first = _ready_stills(name).get(data["shots"][0]["id"])
+    changed = (folder / "storyboard.json").stat().st_mtime
+    return {"name": name, "title": data["title"], "shots": len(data["shots"]), "picture": first, "changed": changed}
+
+
+@api.get("/api/projects")
+def list_projects():
+    found = []
+    for name in projects.names():
+        try:
+            found.append(_summary(name))
+        except (ValueError, KeyError, IndexError):
+            log.exception("project %s can't be listed", name)
+    return sorted(found, key=lambda p: -p["changed"])
+
+
+@api.post("/api/projects")
+def create_project(new: NewProject):
+    folder = projects.create(projects.slug(new.title), new.template, new.title.strip(), new.format)
+    return {"name": folder.name}
+
+
+@api.get("/api/projects/{name}")
+def read_project(name: str):
+    data, _ = storyboard.read(name)
+    return {"storyboard": data, "stills": _ready_stills(name)}
+
+
+@api.put("/api/projects/{name}")
+def save_project(name: str, data: dict):
+    projects.save(name, data)
+    return {}
+
+
+@api.delete("/api/projects/{name}")
+def delete_project(name: str):
+    if jobs.active(name):
+        raise StoryboardError("This video is being made. Stop that first.")
+    projects.delete(name)
+    return {}
+
+
+@api.get("/api/projects/{name}/stills")
+def draw_stills(name: str):
+    with pictures:
+        board, folder = storyboard.load(name)
+        files = produce.stills(board, folder)
+    return {shot: f"/media/{name}/stills/{file.name}" for shot, file in files.items()}
+
+
+@api.post("/api/projects/{name}/shots/{shot}/recording")
+async def add_recording(name: str, shot: str, request: Request, face: bool = False):
+    folder = storyboard.folder_of(name)
+    storyboard.check_name(shot)
+    with tempfile.TemporaryDirectory() as scratch:
+        file, size = Path(scratch) / "recording", 0
+        with file.open("wb") as out:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_UPLOAD:
+                    raise StoryboardError(f"That file is over {MAX_UPLOAD // 1_000_000} MB.")
+                out.write(chunk)
+        try:
+            return await run_in_threadpool(projects.add_face if face else projects.add_voice, folder, shot, file)
+        except RuntimeError as error:
+            log.error("recording can't be read: %s", error)
+            raise StoryboardError("That file can't be read. Try an MP4, MOV, MP3, M4A or WAV.") from error
+
+
+@api.post("/api/projects/{name}/shots/{shot}/speak")
+def speak(name: str, shot: str, wanted: Speak):
+    with tempfile.TemporaryDirectory() as scratch:
+        return projects.speak(storyboard.folder_of(name), shot, wanted.line, wanted.voice, Path(scratch))
+
+
+@api.get("/api/projects/{name}/videos")
+def videos(name: str):
+    """Each quality's video: where it is, if it is up to date, and how long making it would take."""
+    board, folder = storyboard.load(name)
+    found = {}
+    for quality, usual in (("draft", 0.25), ("final", 1.7)):
+        plan, made = produce.plan(board, folder, quality), produce.record(folder, quality)
+        file = produce.output(folder, quality)
+        found[quality] = {
+            "url": f"/media/{name}/out/{file.name}?v={int(file.stat().st_mtime)}" if made else None,
+            "current": plan["current"],
+            "estimate": plan["frames"] * ((made or {}).get("pace") or usual),
+        }
+    active = jobs.active(name)
+    return found | {"job": active.view() if active else None}
+
+
+@api.post("/api/projects/{name}/videos")
+def make_video(name: str, wanted: Render):
+    board, folder = storyboard.load(name)
+
+    def work(report, stop):
+        produce.video(board, folder, wanted.quality, report=report, stop=stop)
+
+    return jobs.start(name, wanted.quality, work).view()
+
+
+@api.post("/api/projects/{name}/videos/reveal")
+def reveal(name: str, wanted: Render):
+    file = produce.output(storyboard.folder_of(name), wanted.quality)
+    if not file.is_file():
+        raise StoryboardError("That video hasn't been made yet.")
+    subprocess.run(["open", "-R", str(file)], check=True)
+    return {}
+
+
+def _job(job_id):
+    job = jobs.get(job_id)
+    if not job:
+        raise StoryboardError("That job is over.")
+    return job
+
+
+@api.get("/api/jobs/{job_id}")
+def read_job(job_id: str):
+    return _job(job_id).view()
+
+
+@api.delete("/api/jobs/{job_id}")
+def stop_job(job_id: str):
+    _job(job_id).stop.set()
+    return {}
+
+
+@api.get("/media/{name}/{part}/{file}")
+def media_file(name: str, part: str, file: str):
+    path = storyboard.folder_of(name) / MEDIA.get(part, "none") / Path(file).name
+    if not path.is_file():
+        return JSONResponse({"error": "That file isn't there."}, 404)
+    return FileResponse(path)
+
+
+if APP.is_dir():
+    api.mount("/", StaticFiles(directory=APP, html=True))
+
+
+def serve():
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    for leftover in projects.PROJECTS.glob("*/build/clips/*/"):
+        shutil.rmtree(leftover)  # frames of a video the last run didn't finish
+    uvicorn.run(api, host="127.0.0.1", port=PORT, log_level="warning")

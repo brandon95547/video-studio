@@ -34,15 +34,20 @@ def settings(size, fps, scale, samples):
 def build(job, shot):
     now = settings(job["size"], job["fps"], job["scale"], job["samples"])
     frames = shot["frames"]
+    # A still needs only its own frame; a shot opened in Blender needs them all.
+    keyed = shot["draw"] or list(range(1, frames + 1))
     now.frame_start, now.frame_end = 1, frames
-    scene.build(shot["scene"], shot["sound"], frames, job["fps"])
+    scene.build(shot["scene"], shot["sound"], keyed, job["fps"])
+    top = 0.0
     for number, cast in enumerate(shot["cast"]):
+        cast["sound"] = shot["sound"]
         made = character.build(cast["character"], cast["position"], cast["turn"])
-        animate.animate(made, cast, frames, job["fps"], seed=number + 1)
+        animate.animate(made, cast, frames, keyed, job["fps"], seed=number + 1)
+        top = max(top, character.top(made))
     across = [c["position"][0] for c in shot["cast"]]
     left, right = (min(across), max(across)) if across else (0.0, 0.0)
     scene.camera(
-        shot["framing"], shot["move"], job["size"][0] / job["size"][1], frames, (left + right) / 2, right - left
+        shot["framing"], shot["move"], job["size"][0] / job["size"][1], frames, (left + right) / 2, right - left, top
     )
     return now
 
@@ -50,13 +55,13 @@ def build(job, shot):
 def main(job):
     for shot in job["shots"]:
         now = build(job, shot)
-        if job.get("blend"):
+        if shot.get("blend"):
             bpy.ops.wm.save_as_mainfile(filepath=shot["blend"])
         for frame in shot["draw"]:
             now.frame_set(frame)
             now.render.filepath = str(Path(shot["folder"]) / f"{frame:04d}.png")
             bpy.ops.render.render(write_still=True)
-        print(f"studio: shot {shot['id']} drawn", flush=True)
+            print("studio: frame", flush=True)
 
 
 main(json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text()))

@@ -1,0 +1,21 @@
+{
+  "name": "Gus",
+  "about": "Big bear with glasses and a beard",
+  "height": 1.0,
+  "hair": "curly",
+  "ears": "bear",
+  "eyeSize": 0.9,
+  "build": 1.25,
+  "extras": [
+    "glasses",
+    "beard"
+  ],
+  "colors": {
+    "skin": "#a9744a",
+    "hair": "#4c2c17",
+    "eyes": "#2e4a63",
+    "top": "#b23a3a",
+    "bottom": "#35506b",
+    "shoes": "#2b2320"
+  }
+}

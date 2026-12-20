@@ -5,7 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LIBRARY = ROOT / "library"
-PROJECTS = ROOT / "projects"
+PROJECTS = Path(os.environ.get("STUDIO_PROJECTS", ROOT / "projects"))
+CACHE = ROOT / "cache"
+APP = ROOT / "app" / "dist"
 FACE_MODEL = LIBRARY / "models" / "face_landmarker.task"
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")

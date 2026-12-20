@@ -33,7 +33,7 @@ def test_defaults():
         ({"color": "red"}, "unknown setting color"),
         ({"id": "../up"}, "usable name"),
         ({"cast": [{"character": "nobody"}]}, "character"),
-        ({"cast": [{"character": "milo", "performance": "sound"}]}, "needs the shot to have audio"),
+        ({"cast": [{"character": "milo", "action": "fly"}]}, "action"),
     ],
 )
 def test_mistakes_are_named(changes, says):

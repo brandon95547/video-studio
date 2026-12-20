@@ -1,0 +1,80 @@
+"""Runs Blender: turns shots into jobs, and knows when a drawing made before is still right."""
+
+import hashlib
+import json
+import math
+import subprocess
+import tempfile
+from dataclasses import asdict
+from pathlib import Path
+
+from . import media
+from .capture import sound
+from .paths import BLENDER, LIBRARY, ROOT
+
+QUALITY = {  # percent of full size, and samples per pixel
+    "draft": (50, 8),
+    "final": (100, 48),
+}
+CODE = ROOT / "src" / "videostudio"
+
+
+class Stopped(RuntimeError):
+    """The person stopped the drawing."""
+
+
+def spec(kind, name):
+    return json.loads((LIBRARY / kind / f"{name}.json").read_text())
+
+
+def shot_job(shot, folder, fps):
+    """All that decides how a shot looks, with nothing left to look up."""
+    audio = folder / "audio" / shot.audio if shot.audio else None
+    seconds = shot.seconds or media.seconds_of(audio)
+    heard = sound.from_file(audio, fps) if audio else None
+    cast = []
+    for member in shot.cast:
+        data = asdict(member) | {"character": spec("characters", member.character)}
+        if member.performance == "sound":
+            data["performance"] = heard
+        elif member.performance:
+            data["performance"] = json.loads((folder / "performances" / f"{member.performance}.json").read_text())
+        cast.append(data)
+    return {
+        "frames": max(1, math.ceil(seconds * fps)),
+        "scene": spec("scenes", shot.scene),
+        "framing": shot.framing,
+        "move": shot.move,
+        "cast": cast,
+        "sound": heard,
+    }
+
+
+def fingerprint(*parts):
+    """Changes whenever the drawing would: with the shot, its library files, or the drawing code."""
+    made = hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode())
+    for file in sorted((CODE / "blender").glob("*.py")):
+        made.update(file.read_bytes())
+    return made.hexdigest()[:12]
+
+
+def run(size, fps, quality, shots, on_frame=None, stop=None):
+    """Draws shots. Each is a shot_job with the folder to draw into and the frames to draw."""
+    scale, samples = QUALITY[quality]
+    job = {"size": size, "fps": fps, "scale": scale, "samples": samples, "shots": shots}
+    with tempfile.TemporaryDirectory() as scratch:
+        file = Path(scratch) / "job.json"
+        file.write_text(json.dumps(job))
+        command = [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1"]
+        command += ["--python", str(CODE / "blender" / "render.py"), "--", str(file)]
+        lines = []
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as blender:
+            for line in blender.stdout:
+                lines.append(line)
+                if stop and stop():
+                    blender.kill()
+                    raise Stopped("Stopped.")
+                if on_frame and line.startswith("studio: frame"):
+                    on_frame()
+    if blender.returncode:
+        raise RuntimeError("Blender stopped:\n" + "".join(lines[-15:]))

@@ -1,0 +1,16 @@
+{
+  "name": "Sunny",
+  "about": "Cheerful bunny with a bun",
+  "height": 1.0,
+  "hair": "bun",
+  "ears": "bunny",
+  "extras": [],
+  "colors": {
+    "skin": "#f3d9cf",
+    "hair": "#e08b3e",
+    "eyes": "#6b4a8a",
+    "top": "#4fa3d9",
+    "bottom": "#f0efe9",
+    "shoes": "#e0567f"
+  }
+}

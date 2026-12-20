@@ -1,0 +1,21 @@
+{
+  "name": "Pip",
+  "about": "Curious cat with headphones",
+  "height": 1.0,
+  "hair": "none",
+  "ears": "cat",
+  "eyeSize": 1.25,
+  "headSize": 1.1,
+  "build": 0.9,
+  "extras": [
+    "headphones"
+  ],
+  "colors": {
+    "skin": "#8d7bd8",
+    "hair": "#3b2f66",
+    "eyes": "#3f9b6a",
+    "top": "#f2c14e",
+    "bottom": "#4a4468",
+    "shoes": "#f0626c"
+  }
+}

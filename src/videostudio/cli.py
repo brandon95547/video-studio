@@ -7,26 +7,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import media, performance, produce, storyboard
-from .paths import BLENDER, FACE_MODEL, FFMPEG, LIBRARY, PROJECTS, ROOT, library_names
+from . import drawing, media, performance, produce, projects, storyboard
+from .paths import BLENDER, FACE_MODEL, FFMPEG, LIBRARY, ROOT, library_names
 
 
 def new(args):
-    folder = PROJECTS / storyboard.check_name(args.project)
-    if folder.exists():
-        raise storyboard.StoryboardError(f"There is already a project named {args.project}.")
-    if args.template not in library_names("templates"):
-        raise storyboard.StoryboardError(f"Templates: {', '.join(library_names('templates'))}.")
-    data = json.loads((LIBRARY / "templates" / f"{args.template}.json").read_text())
-    data.pop("about", None)
-    data["title"] = args.project.replace("-", " ").capitalize()
-    for part in ("audio", "performances", "build", "out"):
-        (folder / part).mkdir(parents=True)
-    (folder / "storyboard.json").write_text(json.dumps(data, indent=2) + "\n")
-    print(f"Made {folder}")
-    wanted = sorted({s["audio"] for s in data["shots"] if s.get("audio")})
-    if wanted:
-        print(f"It expects these recordings in its audio folder: {', '.join(wanted)}")
+    print(f"Made {projects.create(args.project, args.template)}")
 
 
 def library(args):
@@ -40,10 +26,8 @@ def library(args):
 def face(args):
     from .capture import face as tracker  # slow to load, and only this command needs it
 
-    folder = PROJECTS / storyboard.check_name(args.project)
-    if not (folder / "storyboard.json").is_file():
-        raise storyboard.StoryboardError(f"There is no project named {args.project}.")
-    name = storyboard.check_name(args.name or args.video.stem.lower().replace(" ", "-").replace("_", "-"))
+    folder = storyboard.folder_of(args.project)
+    name = storyboard.check_name(args.name or projects.slug(args.video.stem))
     played, seen = tracker.from_video(args.video)
     performance.save(played, folder / "performances" / f"{name}.json")
     print(f'Performance "{name}": the face was followed in {seen:.0%} of frames.')
@@ -62,11 +46,20 @@ def render(args):
 
 def open_shot(args):
     plan, folder = storyboard.load(args.project)
-    if args.shot not in [s.id for s in plan.shots]:
+    shot = next((s for s in plan.shots if s.id == args.shot), None)
+    if not shot:
         raise storyboard.StoryboardError(f"Shots: {', '.join(s.id for s in plan.shots)}.")
-    shots = produce.draw(plan, folder, "draft", lambda count: [], args.shot, blend=True)
-    subprocess.run(["open", "-a", str(Path(BLENDER).parents[2]), shots[0]["blend"]], check=True)
-    print(f"Opened {shots[0]['blend']}. It is a copy: changes made there don't reach the storyboard.")
+    file = folder / "build" / f"{shot.id}.blend"
+    job = drawing.shot_job(shot, folder, plan.fps) | {"folder": str(folder / "build"), "draw": [], "blend": str(file)}
+    drawing.run(plan.size, plan.fps, "draft", [job])
+    subprocess.run(["open", "-a", str(Path(BLENDER).parents[2]), str(file)], check=True)
+    print(f"Opened {file}. It is a copy: changes made there don't reach the storyboard.")
+
+
+def app(args):
+    from .server import main as server
+
+    server.serve()
 
 
 def doctor(args):
@@ -102,6 +95,7 @@ def parser():
     made.add_argument("--final", action="store_true")
     made.add_argument("--shot", help="only this shot")
     command("open", open_shot, "Open one shot in Blender to look around").add_argument("shot")
+    command("app", app, "Start the app's server", project=False)
     command("doctor", doctor, "Check that everything the studio needs is here", project=False)
     return top
 

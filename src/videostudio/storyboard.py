@@ -12,7 +12,8 @@ from .paths import PROJECTS, library_names
 FORMATS = {"vertical": (1080, 1920), "wide": (1920, 1080), "square": (1080, 1080)}
 FRAMINGS = ("wide", "medium", "close")
 MOVES = ("still", "push-in", "orbit")
-ACTIONS = ("idle", "wave")
+ACTIONS = ("idle", "wave", "dance")
+MOODS = ("neutral", "happy", "sad", "angry", "surprised", "sleepy")
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -26,7 +27,8 @@ class Cast:
     position: tuple = (0.0, 0.0)
     turn: float = 0.0
     action: str = "idle"
-    performance: str | None = None  # "sound", or the name of a captured face
+    mood: str = "neutral"
+    performance: str | None = None  # "sound" (the shot's audio), or the name of a captured face
 
 
 @dataclass
@@ -37,7 +39,8 @@ class Shot:
     move: str = "still"
     seconds: float | None = None  # None: as long as its audio
     audio: str | None = None
-    note: str = ""
+    note: str = ""  # what happens
+    line: str = ""  # what is said
     cast: list = field(default_factory=list)
 
 
@@ -95,8 +98,7 @@ def parse(data, folder=None):
         for cast in shot.cast:
             _choice(cast.character, library_names("characters"), "character", where)
             _choice(cast.action, ACTIONS, "action", where)
-            if cast.performance == "sound" and not shot.audio:
-                raise StoryboardError(f"{where}: a sound performance needs the shot to have audio.")
+            _choice(cast.mood, MOODS, "mood", where)
             if folder and cast.performance not in (None, "sound"):
                 if not (folder / "performances" / f"{cast.performance}.json").is_file():
                     raise StoryboardError(f"{where}: there is no performance named {cast.performance}.")
@@ -112,13 +114,22 @@ def parse(data, folder=None):
     return Storyboard(data.get("title", "Untitled"), fmt, fps, shots)
 
 
-def load(project):
+def folder_of(project):
     folder = PROJECTS / check_name(project)
-    file = folder / "storyboard.json"
-    if not file.is_file():
+    if not (folder / "storyboard.json").is_file():
         raise StoryboardError(f"There is no project named {project}.")
+    return folder
+
+
+def read(project):
+    """A project's storyboard as it is written."""
+    folder = folder_of(project)
     try:
-        data = json.loads(file.read_text())
+        return json.loads((folder / "storyboard.json").read_text()), folder
     except json.JSONDecodeError as error:
         raise StoryboardError(f"storyboard.json can't be read: {error}.") from error
+
+
+def load(project):
+    data, folder = read(project)
     return parse(data, folder), folder

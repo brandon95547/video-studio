@@ -12,11 +12,28 @@ version for Intel Macs), ffmpeg and Python 3.11. Then:
 bin/setup
 ```
 
-## Make a video
+## Use the app
+
+Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
+computer. Keep its window open while you work. (It also needs Node 22.12 or later.)
+
+A video takes four steps, and everything saves by itself:
+
+1. **Script.** Write what is said and what happens, shot by shot.
+2. **Voice.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
+   character under "Who performs it" and they all play the same take.
+3. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
+4. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
+
+**Characters** and **Scenes** are designed once and used in any video.
+
+## Use the command line
+
+The app and the command line work on the same files.
 
 1. **Start it** from a template: `bin/studio new my-video --template talking-host`
-2. **Add the voice or song** to `projects/my-video/audio/`, with the names the template asks for.
-3. **Edit `storyboard.json`**: the shots, who is in them, and how the camera frames them.
+2. **Add the voice or song** to `projects/my-video/audio/`.
+3. **Edit `storyboard.json`**: the shots, who is in them, their `audio`, and how the camera frames them.
 4. **See the storyboard**: `bin/studio board my-video` draws one still per shot on one sheet.
 5. **Watch a draft**: `bin/studio render my-video` (half size), or one shot with `--shot hello`.
 6. **Make the final**: `bin/studio render my-video --final`
@@ -46,8 +63,9 @@ With `"performance": "sound"` the mouth follows the shot's audio instead, with n
 | `move` | `still`, `push-in`, `orbit` |
 | `seconds` | its length; left out, it is as long as its audio |
 | `audio` | a file in the project's `audio` folder |
+| `line` | what is said |
 | `note` | what happens, shown on the storyboard |
-| `cast` | who is in it: `character`, `position` [x, y], `turn` in degrees, `action` (`idle`, `wave`), `performance` |
+| `cast` | who is in it: `character`, `position` [x, y], `turn` in degrees, `action` (`idle`, `wave`, `dance`), `mood` (`neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`), `performance` |
 
 The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`) and an `fps`.
 
@@ -61,13 +79,18 @@ The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`) a
 | `src/videostudio/performance.py` | Movement over time, the one format every source and character shares |
 | `src/videostudio/capture/` | Sources of movement: a face on video, a recording |
 | `src/videostudio/blender/` | The code that runs inside Blender |
-| `src/videostudio/produce.py`, `media.py` | From storyboard to frames, and from frames to video |
+| `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
+| `src/videostudio/produce.py`, `media.py` | From storyboard to stills and video |
+| `src/videostudio/projects.py`, `library.py` | Saving and deleting projects, recordings, characters and scenes |
+| `src/videostudio/server/` | The app's server: thin routes over the modules above, and the queue of videos |
+| `app/` | The app's screens (React): `features/` for each area, `shared/` for what they share |
 | `docs/adr/` | Why things are the way they are |
 
 ## Check it
 
 ```bash
 .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/pytest
+npm --prefix app run check
 ```
 
 The tests don't run Blender. After changing anything in `blender/`, draw a storyboard and look at it.

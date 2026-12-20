@@ -36,7 +36,7 @@ def _bars(prop, sound, frames, fps):
         look = shapes.material(prop["color"], 0.4, prop.get("glow", 0.0))
         across = x + (i - 3.5) * width / 8
         bar = shapes.add(band, shapes.box(), look, at=(across, y, z), size=(width / 8 * 0.7, 0.15, 0.1))
-        for frame in range(1, frames + 1):
+        for frame in frames:
             level = perf.sample(sound, band, (frame - 1) / fps) if sound else 0.0
             bar.scale.z = 0.12 + tall * level
             bar.location.z = z + bar.scale.z / 2
@@ -64,9 +64,11 @@ def build(spec, sound, frames, fps):
             shapes.add(prop["shape"], solids[prop["shape"]](), look, at=prop["at"], size=prop["size"])
 
 
-def camera(framing, move, aspect, frames, middle=0.0, spread=0.0):
-    """Frames the cast: middle is the center of where they stand, spread the width between them."""
+def camera(framing, move, aspect, frames, middle=0.0, spread=0.0, top=0.0):
+    """Frames the cast: the middle of where they stand, the width they spread over, and their top."""
     height, tall, wide = FRAMINGS[framing]
+    over = max(0.0, top + 0.12 - (height + tall / 2))  # tall ears and hats
+    height, tall = height + over / 2, tall + over
     lens = bpy.data.cameras.new("camera")
     lens.sensor_fit, lens.sensor_height, lens.lens = "VERTICAL", SENSOR, LENS
     made = bpy.data.objects.new("camera", lens)

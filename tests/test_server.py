@@ -1,0 +1,122 @@
+import io
+import wave
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from videostudio import drawing, produce, projects, storyboard
+from videostudio.paths import PROJECTS
+from videostudio.server import main
+
+
+@pytest.fixture
+def app():
+    with TestClient(main.api) as client:
+        yield client
+
+
+@pytest.fixture
+def video(app):
+    made = app.post("/api/projects", json={"title": "My first video!", "template": "talking-host", "format": "wide"})
+    return made.json()["name"]
+
+
+def sound(seconds=1.0):
+    out = io.BytesIO()
+    with wave.open(out, "wb") as file:
+        file.setparams((1, 2, 16000, 0, "NONE", ""))
+        tone = np.sin(np.arange(int(16000 * seconds)) / 5) * 9000
+        file.writeframes(tone.astype("<i2").tobytes())
+    return out.getvalue()
+
+
+def board(app, video):
+    return app.get(f"/api/projects/{video}").json()["storyboard"]
+
+
+def test_making_and_saving_a_video(app, video):
+    data = board(app, video)
+    assert (data["title"], data["format"]) == ("My first video!", "wide")
+    data["shots"][0]["line"] = "New words"
+    assert app.put(f"/api/projects/{video}", json=data).status_code == 200
+    assert board(app, video)["shots"][0]["line"] == "New words"
+
+
+def test_a_bad_storyboard_is_refused_and_the_old_one_kept(app, video):
+    answer = app.put(f"/api/projects/{video}", json={"shots": []})
+    assert (answer.status_code, answer.json()["error"]) == (400, "The storyboard has no shots.")
+    assert len(board(app, video)["shots"]) == 3
+
+
+def test_a_recording_is_kept_until_it_is_replaced(app, video):
+    data, files = board(app, video), []
+    for length in (1.0, 1.5):
+        made = app.post(f"/api/projects/{video}/shots/hello/recording", content=sound(length)).json()
+        assert made["seconds"] == pytest.approx(length, abs=0.05)
+        files.append(made["audio"])
+        data["shots"][0] |= {"audio": made["audio"], "seconds": None}
+        assert app.put(f"/api/projects/{video}", json=data).status_code == 200
+    assert [f.name for f in (PROJECTS / video / "audio").iterdir()] == [files[1]]
+    assert app.get(f"/media/{video}/audio/{files[1]}").status_code == 200
+
+
+def test_a_file_a_person_put_in_is_never_deleted(app, video):
+    data = board(app, video)
+    (PROJECTS / video / "audio" / "song.wav").write_bytes(sound())
+    data["shots"][0]["audio"] = "song.wav"
+    app.put(f"/api/projects/{video}", json=data)
+    data["shots"][0]["audio"] = None
+    app.put(f"/api/projects/{video}", json=data)
+    assert (PROJECTS / video / "audio" / "song.wav").is_file()
+
+
+def test_a_file_that_is_not_a_recording_is_explained(app, video):
+    answer = app.post(f"/api/projects/{video}/shots/hello/recording", content=b"not sound")
+    assert answer.status_code == 400
+    assert "can't be read" in answer.json()["error"]
+
+
+def test_other_sites_cannot_change_anything(app, video):
+    evil = {"Origin": "https://evil.example"}
+    assert app.delete(f"/api/projects/{video}", headers=evil).status_code == 403
+    assert app.get("/api/projects", headers={"Host": "evil.example"}).status_code == 400
+    assert video in projects.names()
+
+
+@pytest.mark.parametrize("path", ["/media/{}/build/job.json", "/media/{}/audio/..%2Fstoryboard.json", "/media/../x/y"])
+def test_only_media_files_are_served(app, video, path):
+    assert app.get(path.format(video)).status_code in (400, 404)
+
+
+def test_the_library_refuses_bad_looks_and_deleting_what_is_used(app, video):
+    milo = app.get("/api/library").json()["characters"]["milo"]
+    assert app.put("/api/library/characters/milo", json=milo | {"hair": "fire"}).status_code == 400
+    assert app.put("/api/library/templates/blank", json={}).status_code == 400
+    answer = app.delete("/api/library/characters/milo")
+    assert answer.status_code == 400
+    assert "My first video!" in answer.json()["error"]
+
+
+def test_only_changed_shots_are_drawn_again(app, video, monkeypatch):
+    drawn = []
+
+    def fake_run(size, fps, quality, shots, on_frame=None, stop=None):
+        drawn.append(len(shots))
+
+    monkeypatch.setattr(drawing, "run", fake_run)
+    monkeypatch.setattr(produce.media, "encode_shot", lambda frames, fps, seconds, audio, file: file.write_bytes(b"x"))
+    monkeypatch.setattr(produce.media, "join", lambda files, file: file.write_bytes(b"x"))
+
+    def make():
+        produce.video(*storyboard.load(video), "draft")
+
+    make()
+    assert len(drawn) == 3
+    assert app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
+    data = board(app, video)
+    data["shots"][1]["framing"] = "wide"
+    app.put(f"/api/projects/{video}", json=data)
+    assert not app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
+    make()
+    assert len(drawn) == 4

@@ -4,5 +4,8 @@ mediapipe==0.10.21
 numpy<2
 opencv-contrib-python
 pillow
+fastapi
+uvicorn
 pytest
 ruff
+httpx

@@ -78,6 +78,32 @@ def cylinder(name="cylinder"):
     return _mesh(name, make)
 
 
+def cone(name="cone"):
+    def make(shape):
+        bmesh.ops.create_cone(shape, cap_ends=True, segments=40, radius1=1, radius2=0.12, depth=1)
+
+    return _mesh(name, make)
+
+
+def ring(name, radius, thick, part=1.0):
+    """A ring lying flat, or the part of one that starts at +X."""
+    around, across = 64, 12
+    points, faces = [], []
+    for i in range(around + (part < 1)):
+        a = 2 * math.pi * part * i / around
+        for j in range(across):
+            b = 2 * math.pi * j / across
+            out = radius + thick * math.cos(b)
+            points.append((out * math.cos(a), out * math.sin(a), thick * math.sin(b)))
+            if i == around:
+                continue
+            n, m = i + 1 if part < 1 else (i + 1) % around, (j + 1) % across
+            faces.append((i * across + j, n * across + j, n * across + m, i * across + m))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    return mesh
+
+
 def limb(name, start, end, radius):
     """A rounded limb between two points, in its parent's space."""
     along = end - start

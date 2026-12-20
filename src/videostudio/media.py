@@ -103,3 +103,10 @@ def join(files, file):
         ]
     )
     listing.unlink()
+
+
+def steady(video, file):
+    """A copy at an even 30 frames a second, small enough to read quickly."""
+    fit = "fps=30,scale='min(960,iw)':'min(960,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
+    _run([FFMPEG, "-v", "error", "-y", "-i", video, "-an", "-vf", fit, "-c:v", "libx264", "-preset", "veryfast",
+          "-crf", 18, "-pix_fmt", "yuv420p", file])  # fmt: skip

@@ -1,5 +1,9 @@
 # Video Studio: what is specific here
 
+- **The app (`app/`, `server/`) holds no logic of its own.** Routes call the modules the command line uses. After
+  changing `app/`, run `npm --prefix app run build`: the server serves the built files.
+- **A new character part, mood or action** is added in three places: the code in `blender/`, the allowed names in
+  `library.py` or `storyboard.py`, and the labels in the app (`options.js` or `board.js`).
 - **Run everything through `bin/studio`.** `README.md` has the commands and the storyboard's settings.
 - **Look before saying it works.** After a change to `src/videostudio/blender/`, or to a character or scene, run
   `bin/studio board <project>` and open the picture. For movement, render a draft and look at several frames.

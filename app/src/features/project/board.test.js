@@ -1,0 +1,59 @@
+import { describe, expect, test } from 'vitest';
+import * as b from './board.js';
+
+const board = () => ({
+  title: 'T',
+  shots: [
+    { id: 'hello', seconds: 3, line: 'Hi', cast: [{ character: 'milo' }, { character: 'nova' }] },
+    { id: 'shot-2', seconds: 2, line: '', cast: [] },
+  ],
+});
+const voice = { audio: 'hello-12345678.wav', seconds: 4.2 };
+const face = { audio: 'hello-abcdef12.wav', seconds: 5, performance: 'hello-abcdef12' };
+
+describe('shots', () => {
+  test('a new shot keeps the cast but not the words or the recording', () => {
+    const made = b.addShot(b.setRecording(board(), 'hello', voice), 'hello').shots;
+    expect(made.map((s) => s.id)).toEqual(['hello', 'shot-3', 'shot-2']);
+    expect(made[1]).toMatchObject({ line: '', audio: null, seconds: 3 });
+    expect(made[1].cast[0]).toEqual({ character: 'milo', performance: null });
+  });
+
+  test('moving stops at the ends', () => {
+    expect(b.moveShot(board(), 'shot-2', -1).shots[0].id).toBe('shot-2');
+    expect(b.moveShot(board(), 'hello', -1).shots[0].id).toBe('hello');
+  });
+});
+
+describe('recordings', () => {
+  test('a voice sets the length and goes to the first character', () => {
+    const shot = b.setRecording(board(), 'hello', voice).shots[0];
+    expect(shot).toMatchObject({ audio: voice.audio, seconds: null });
+    expect(b.performers(shot)).toEqual(['0']);
+  });
+
+  test('one filmed face can play everyone, and a retake keeps who plays it', () => {
+    let next = b.setRecording(board(), 'hello', face);
+    next = b.setPerformers(next, 'hello', ['0', '1'], b.recordingOf(next.shots[0]));
+    next = b.setRecording(next, 'hello', { ...face, performance: 'hello-99999999' });
+    expect(next.shots[0].cast.map((m) => m.performance)).toEqual(['hello-99999999', 'hello-99999999']);
+  });
+
+  test('a silent face video keeps its own length', () => {
+    const shot = b.setRecording(board(), 'hello', { audio: null, seconds: 5, performance: 'x' }).shots[0];
+    expect(shot).toMatchObject({ audio: null, seconds: 5 });
+  });
+
+  test('removing one leaves a shot that still has a length', () => {
+    const next = b.clearRecording(b.setRecording(board(), 'hello', voice), 'hello');
+    expect(next.shots[0]).toMatchObject({ audio: null, seconds: 3 });
+    expect(b.performers(next.shots[0])).toEqual([]);
+  });
+});
+
+test('the cast stands side by side as it grows and shrinks', () => {
+  const places = (shown) => shown.shots[0].cast.map((m) => m.position[0]);
+  const three = b.addMember(board(), 'hello', 'pip');
+  expect(places(three)).toEqual([-1.2, 0, 1.2]);
+  expect(places(b.removeMember(three, 'hello', 0))).toEqual([-0.6, 0.6]);
+});

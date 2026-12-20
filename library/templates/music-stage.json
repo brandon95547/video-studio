@@ -3,9 +3,33 @@
   "format": "vertical",
   "fps": 30,
   "shots": [
-    { "id": "stage", "scene": "night-stage", "framing": "wide", "move": "orbit", "audio": "song.wav",
-      "note": "The bars follow the music", "cast": [
-        { "character": "milo", "position": [-0.6, 0], "turn": 10 },
-        { "character": "nova", "position": [0.6, 0], "turn": -10 }] }
+    {
+      "id": "stage",
+      "scene": "night-stage",
+      "framing": "wide",
+      "move": "orbit",
+      "note": "The bars follow the music",
+      "cast": [
+        {
+          "character": "milo",
+          "position": [
+            -0.6,
+            0
+          ],
+          "turn": 10,
+          "action": "dance"
+        },
+        {
+          "character": "nova",
+          "position": [
+            0.6,
+            0
+          ],
+          "turn": -10,
+          "action": "dance"
+        }
+      ],
+      "seconds": 8
+    }
   ]
 }

@@ -8,3 +8,6 @@ projects/*
 !projects/.gitkeep
 # Fetched by bin/setup.
 library/models/*.task
+cache/
+node_modules/
+app/dist/

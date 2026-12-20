@@ -3,11 +3,51 @@
   "format": "vertical",
   "fps": 30,
   "shots": [
-    { "id": "hello", "scene": "bright-studio", "framing": "wide", "move": "push-in", "audio": "hello.wav",
-      "note": "Host waves and says hello", "cast": [{ "character": "milo", "action": "wave", "performance": "sound" }] },
-    { "id": "point", "scene": "bright-studio", "framing": "close", "move": "still", "audio": "point.wav",
-      "note": "The main point, up close", "cast": [{ "character": "milo", "performance": "sound" }] },
-    { "id": "goodbye", "scene": "bright-studio", "framing": "medium", "move": "still", "seconds": 2.5,
-      "note": "Wave goodbye", "cast": [{ "character": "milo", "action": "wave" }] }
+    {
+      "id": "hello",
+      "scene": "bright-studio",
+      "framing": "wide",
+      "move": "push-in",
+      "note": "Host waves and says hello",
+      "cast": [
+        {
+          "character": "milo",
+          "action": "wave",
+          "performance": "sound"
+        }
+      ],
+      "line": "Hello! Welcome.",
+      "seconds": 3
+    },
+    {
+      "id": "point",
+      "scene": "bright-studio",
+      "framing": "close",
+      "move": "still",
+      "note": "The main point, up close",
+      "cast": [
+        {
+          "character": "milo",
+          "performance": "sound"
+        }
+      ],
+      "line": "Here is the one thing to remember.",
+      "seconds": 4
+    },
+    {
+      "id": "goodbye",
+      "scene": "bright-studio",
+      "framing": "medium",
+      "move": "still",
+      "seconds": 2.5,
+      "note": "Wave goodbye",
+      "cast": [
+        {
+          "character": "milo",
+          "action": "wave"
+        }
+      ],
+      "line": ""
+    }
   ]
 }
