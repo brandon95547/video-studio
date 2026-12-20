@@ -1,4 +1,4 @@
-"""The hand of an art style, laid over finished frames: backdrops, brush strokes, dots, ink and paper.
+"""The hand of an art style, laid over finished frames: brush strokes, ink, paper and glow.
 
 A style lists its steps in order (library/styles). Each step is one function here, given the
 picture as values from 0 to 1. Sizes are parts of the picture's height, so a draft and a final
@@ -53,156 +53,7 @@ def _grid(height, width):
     return (x - width / 2) / height, (y - height / 2) / height
 
 
-# Backdrops: each gives a whole picture from the style's colors and the moment in seconds.
-
-
-def _rays(size, colors, now):
-    x, y = _grid(*size)
-    turn, far = np.arctan2(x, 0.62 - y), np.hypot(x, 0.62 - y)
-    around = turn / np.pi * 18
-    fan = np.abs(around - np.round(around)) * 2
-    made = _mix(np.broadcast_to(colors[0], (*size, 3)), colors[1], 0.55 * (np.round(around) % 2))
-    made = _mix(made, colors[2], _between(0.9, 0.96, fan) * (far > 0.3))
-    for ring in (0.3, 0.335, 0.86, 0.9, 1.06):
-        made = _mix(made, colors[2], _between(0.008, 0.004, np.abs(far - ring)))
-    return made
-
-
-def _swirl(size, colors, now):
-    x, y = _grid(*size)
-    y = y + 0.1
-    far, turn = np.hypot(x, y), np.arctan2(y, x)
-    bend = 0.09 * np.sin(5 * turn + 9 * far) + 0.05 * np.sin(3 * turn - 14 * far)
-    place = (far + bend) * 9 - now * 0.5 + turn / np.pi * len(colors) / 2
-    bands = np.floor(place).astype(int) % len(colors)
-    return np.stack(colors)[bands] * (1 - 0.75 * _between(0.9, 1.0, place % 1))[..., None]
-
-
-def _dream(size, colors, now):
-    """An open evening sky over a bare plain, with a moon too large and a long horizon."""
-    height, width = size
-    x, y = _grid(*size)
-    made = _mix(np.broadcast_to(colors[0], (*size, 3)), colors[1], _between(-0.5, 0.18, y))
-    puffs = _between(0.5, 0.72, _clouds(height, width, 0.2, 5) - 0.12 * np.abs(y + 0.2))
-    made = _mix(made, colors[2], 0.9 * puffs)
-    edge = 0.45 * width / height
-    far = np.hypot(x - edge * 0.55, y + 0.3)
-    moon = 0.9 + 0.1 * _clouds(height, width, 0.05, 9)[..., None]
-    made = _mix(made, np.float32([0.97, 0.92, 0.8]) * moon, _between(0.135, 0.132, far) * (0.95 - 0.35 * puffs))
-    made = made + 0.13 * (np.exp(-np.maximum(far - 0.13, 0) * 9))[..., None]
-    ground = _mix(np.broadcast_to(colors[3], (*size, 3)), colors[4], _between(0.2, 0.55, y))
-    made = _mix(made, ground, _between(0.2, 0.203, y))
-    for at, drop, big in ((-0.75, -0.16, 0.05), (-0.45, 0.04, 0.026), (0.85, 0.06, 0.034)):
-        bob = 0.008 * np.sin(now * 0.8 + at * 9)
-        off_x, off_y = (x - edge * at) / big, (y - drop - bob) / big
-        ball = np.hypot(off_x, off_y)
-        lit = np.clip(0.55 - 0.45 * off_x - 0.45 * off_y, 0.12, 1.1)
-        made = _mix(made, colors[5] * lit[..., None], _between(1.03, 0.97, ball))
-        shade = np.hypot(off_x, (y - 0.32 - 0.1 * abs(at)) / big * 4)
-        made = made * (1 - 0.4 * _between(1.1, 0.4, shade))[..., None]
-    return made
-
-
-def _garland(size, colors, now):
-    """A ring of petals and long curved stems behind the head."""
-    x, y = _grid(*size)
-    made = np.broadcast_to(colors[0], (*size, 3)).astype(np.float32)
-    wide = size[1] / size[0] / 2
-    y = y + 0.15
-    far, turn = np.hypot(x, y), np.arctan2(y, x)
-    ring = min(0.3, wide * 0.86)
-    made = _mix(made, colors[1], _between(ring, ring - 0.004, far))
-    for at, thick in ((1.0, 0.007), (0.93, 0.003), (0.72, 0.003)):
-        made = _mix(made, colors[3], _between(thick, thick - 0.003, np.abs(far - ring * at)))
-    petals = np.abs(np.sin(turn * 8)) ** 0.6
-    reach = ring * (0.745 + 0.16 * petals)
-    made = _mix(made, colors[2], _between(0.003, -0.003, far - reach) * (far > ring * 0.74))
-    made = _mix(made, colors[3], _between(0.0035, 0.001, np.abs(far - reach)) * (far > ring * 0.73))
-    for side in (-1, 1):
-        for start, curl in ((0.93, 7.0), (0.78, 5.0)):
-            stem = side * wide * (start - 0.1 * np.sin(y * curl + 0.5) ** 2)
-            below = y > -0.05 if curl == 5 else y > -0.4
-            made = _mix(made, colors[3], _between(0.006, 0.003, np.abs(x - stem)) * below)
-            for leaf in np.arange(-0.3, 0.7, 0.13):
-                if curl == 5 and leaf < 0:
-                    continue
-                at = side * wide * (start - 0.1 * np.sin(leaf * curl + 0.5) ** 2)
-                a, b = (x - at) * side + 0.03, y - leaf
-                blade = np.hypot((a + b) / 0.036, (a - b) / 0.014)
-                made = _mix(made, colors[4], _between(1.05, 0.95, blade))
-                made = _mix(made, colors[3], _between(0.14, 0.05, np.abs(blade - 1)))
-    return made
-
-
-def _shapes(size, colors, now):
-    """Planes, discs and arcs of flat color."""
-    x, y = _grid(*size)
-    wide = size[1] / size[0] / 2
-    x = x / wide
-    made = np.broadcast_to(colors[0], (*size, 3)).astype(np.float32)
-    for a, b, c, color in ((0.5, 1.0, 0.1, 1), (-0.9, 1.0, 0.32, 2), (1.0, 0.35, 0.62, 3)):
-        made = _mix(made, colors[color], _between(0.0, 0.003, a * x * 0.5 + b * y - c))
-    x = x * wide
-    for across, down, big, color in ((-0.6, -0.3, 0.13, 4), (0.62, -0.22, 0.09, 1), (0.35, -0.42, 0.05, 2)):
-        far = np.hypot(x - across * wide, y - down)
-        made = _mix(made, colors[color], _between(big, big - 0.003, far))
-        made = _mix(made, colors[5], _between(0.004, 0.002, np.abs(far - big * 1.25)))
-    for step in range(4):
-        far = np.hypot(x - 0.8 * wide, y - 0.1)
-        made = _mix(made, colors[5 - step % 2], _between(0.007, 0.004, np.abs(far - 0.06 - step * 0.028)) * (y < 0.1))
-    return made
-
-
-def _hills(size, colors, now):
-    x, y = _grid(*size)
-    wide = size[1] / size[0] / 2
-    made = np.broadcast_to(colors[0], (*size, 3)).astype(np.float32)
-    made = _mix(made, colors[1], _between(0.1, 0.098, np.hypot(x - wide * 0.5, y + 0.26)))
-    made = _mix(made, colors[2], _between(0.0, 0.002, y - 0.12 - 0.07 * np.sin(x * 4 + 2.2)))
-    return _mix(made, colors[3], _between(0.0, 0.002, y - 0.24 + 0.06 * np.sin(x * 3.2 + 0.4)))
-
-
-def _wash(size, colors, now):
-    """Broad patches of color running into each other, darker at the edges: first is the middle."""
-    height, width = size
-    x, y = _grid(*size)
-    made = np.broadcast_to(colors[0], (*size, 3)).astype(np.float32)
-    for number, color in enumerate(colors[1:-1]):
-        patch = _clouds(height, width, 0.34, 40 + number * 7)
-        made = _mix(made, color, _between(0.47, 0.6, patch))
-    far = np.hypot(x / (width / height) * 1.1, y + 0.08)
-    return _mix(made, colors[-1], _between(0.16, 0.75, far))
-
-
-BACKDROPS = {
-    "wash": _wash,
-    "rays": _rays,
-    "swirl": _swirl,
-    "dream": _dream,
-    "garland": _garland,
-    "shapes": _shapes,
-    "hills": _hills,
-}
-
-
-@lru_cache(16)
-def _still_backdrop(kind, size, colors):
-    made = np.asarray(BACKDROPS[kind](size, [_rgb(c) for c in colors], 0.0), np.float32)
-    made.flags.writeable = False
-    return made
-
-
 # Steps: each takes the picture, its parts and the moment, and gives the picture back.
-
-
-def backdrop(picture, parts, now, kind, colors):
-    moves = kind in ("swirl", "dream")
-    size = picture.shape[:2]
-    made = (
-        BACKDROPS[kind](size, [_rgb(c) for c in colors], now) if moves else _still_backdrop(kind, size, tuple(colors))
-    )
-    cover = np.clip(parts.max(axis=2) * 6, 0, 1)
-    return _mix(np.clip(made, 0, 1), picture, cover)
 
 
 def grade(picture, parts, now, saturation=1.0, contrast=1.0, dark=None, bright=None, amount=0.5, warmth=0.0):
@@ -283,50 +134,6 @@ def brush(picture, parts, now, size=0.01, strength=0.35, loose=0.0):
     return _finer(made, picture, parts, 0.75)
 
 
-@lru_cache(8)
-def _dots(height, width, size):
-    """For each point: which dot it is in, and how far from the dot's middle."""
-    rows, across = int(height / size) + 3, int(width / size) + 3
-    chance = np.random.default_rng(5)
-    off = chance.random((rows, across, 2)).astype(np.float32) * 0.7 + 0.15
-    y, x = np.mgrid[0:height, 0:width].astype(np.float32)
-    cell_y, cell_x = (y / size).astype(int) + 1, (x / size).astype(int) + 1
-    near, which = np.full((height, width), 9.0, np.float32), np.zeros((height, width, 2), np.int32)
-    for j in (-1, 0, 1):
-        for i in (-1, 0, 1):
-            r, c = cell_y + j, cell_x + i
-            far = np.hypot(x / size + 1 - c - off[r, c, 0], y / size + 1 - r - off[r, c, 1])
-            closer = far < near
-            near[closer] = far[closer]
-            which[closer] = np.stack([r, c], axis=-1)[closer]
-    middle_y = np.clip((np.arange(rows)[:, None] - 1 + off[..., 1]) * size, 0, height - 1).astype(int)
-    middle_x = np.clip((np.arange(across)[None] - 1 + off[..., 0]) * size, 0, width - 1).astype(int)
-    stray = (chance.random((rows, across, 3)).astype(np.float32) - 0.5) * 2
-    return near, which, middle_y, middle_x, stray
-
-
-def dots(picture, parts, now, size=0.007, stray=0.14, ground="#f3ead8"):
-    """Small touches of nearly pure color, which the eye mixes."""
-    height, width = picture.shape[:2]
-    near, which, middle_y, middle_x, off = _dots(height, width, max(3.0, height * size))
-    soft = cv2.GaussianBlur(picture, (0, 0), height * size * 0.25)
-    touches = np.clip(soft[middle_y, middle_x] + off * stray, 0, 1)
-    made = touches[which[..., 0], which[..., 1]]
-    under = _mix(picture, np.broadcast_to(_rgb(ground), picture.shape), np.float32(0.35))
-    return _finer(_mix(under, made, _between(0.8, 0.6, near)), picture, parts, 0.7)
-
-
-def halftone(picture, parts, now, size=0.008, strength=0.35, low=0.15, high=0.75):
-    """Printer's dots, larger where the picture is darker."""
-    height, width = picture.shape[:2]
-    y, x = np.mgrid[0:height, 0:width].astype(np.float32)
-    pitch = max(4.0, height * size)
-    a, b = (x + y) / pitch / 1.4142, (x - y) / pitch / 1.4142
-    far = np.hypot(a - np.round(a), b - np.round(b))
-    big = 0.62 * (1 - _between(low, high, cv2.GaussianBlur(_light(picture), (0, 0), pitch * 0.4)))
-    return picture * (1 - strength * _between(0.04, -0.04, far - big))[..., None]
-
-
 def ink(picture, parts, now, width=0.003, color="#15121a", rough=0.0):
     """Lines around the parts."""
     height, across = picture.shape[:2]
@@ -344,15 +151,6 @@ def ink(picture, parts, now, width=0.003, color="#15121a", rough=0.0):
     )
 
 
-def warp(picture, parts, now, amount=0.01, size=0.25, speed=0.0):
-    height, width = picture.shape[:2]
-    x, y = _grid(height, width)
-    k = 2 * np.pi / size
-    to_x = (x + amount * np.sin(k * y + 1.3 * np.sin(k * 0.6 * x) + now * speed)) * height + width / 2
-    to_y = (y + amount * np.sin(k * x * 0.9 + 1.1 * np.cos(k * 0.5 * y) + now * speed * 0.8)) * height + height / 2
-    return cv2.remap(picture, to_x, to_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-
-
 def paper(picture, parts, now, strength=0.08, size=0.004, weave=False):
     """The tooth of paper, or the weave of canvas."""
     height, width = picture.shape[:2]
@@ -364,32 +162,13 @@ def paper(picture, parts, now, strength=0.08, size=0.004, weave=False):
     return picture * (1 + strength * tooth)[..., None]
 
 
-def film(picture, parts, now, grain=0.05, corners=0.3):
-    """Old film: grain that changes 12 times a second, and darker corners."""
-    height, width = picture.shape[:2]
-    made = _noise(height, width, max(1.4, height * 0.0016), 100 + int(now * 12) % 8)
-    x, y = _grid(height, width)
-    far = np.hypot(x / (width / height), y)
-    return (picture + grain * 2 * (made - 0.5)[..., None]) * (1 - corners * _between(0.35, 0.72, far))[..., None]
-
-
 def glow(picture, parts, now, strength=0.35, size=0.03, above=0.6):
     """Bright parts spill into the air around them."""
     bright = picture * _between(above, 1.0, _light(picture))[..., None]
     return 1 - (1 - np.clip(picture, 0, 1)) * (1 - strength * cv2.GaussianBlur(bright, (0, 0), picture.shape[0] * size))
 
 
-def haze(picture, parts, now, color="#b9b7a4", strength=0.4):
-    """Mist, thicker toward the ground and in drifting veils."""
-    height, width = picture.shape[:2]
-    _, y = _grid(height, width)
-    veil = 0.45 + 0.4 * y + 0.5 * (_clouds(height, width, 0.3, 15) - 0.5)
-    return _mix(
-        picture, np.broadcast_to(_rgb(color), picture.shape), np.clip(strength * veil * 2, 0, 1).astype(np.float32)
-    )
-
-
-STEPS = {f.__name__: f for f in (backdrop, grade, brush, dots, halftone, ink, warp, paper, film, glow, haze)}
+STEPS = {step.__name__: step for step in (grade, brush, ink, paper, glow)}
 
 
 def apply(picture, parts, steps, now):

@@ -9,7 +9,7 @@ from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
 
-from . import media, paint
+from . import media, paint, people
 from .capture import sound
 from .paths import BLENDER, LIBRARY, ROOT
 
@@ -72,6 +72,11 @@ def fingerprint(*parts):
 def run(size, fps, quality, shots, on_frame=None, stop=None):
     """Draws shots. Each is a shot_job with the folder to draw into and the frames to draw."""
     scale, samples = QUALITY[quality]
+    for shot in shots:
+        if shot["style"].get("people"):
+            models = people.ready([m["character"] for m in shot["cast"]])
+            members = [m | {"model": model} for m, model in zip(shot["cast"], models, strict=True)]
+            shot["cast"] = members
     job = {"size": size, "fps": fps, "scale": scale, "samples": samples, "shots": shots}
     with tempfile.TemporaryDirectory() as scratch:
         file = Path(scratch) / "job.json"

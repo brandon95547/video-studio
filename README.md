@@ -22,7 +22,7 @@ A video takes six steps, and everything saves by itself:
 1. **Script.** Write what is said and what happens, shot by shot.
 2. **Sound.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
    character under "Who performs it" and they all play the same take. Add background music for the whole video.
-3. **Style.** Choose the art style of the whole video, from 3D to Anime, Surrealism or Rubber Hose Cartoon.
+3. **Style.** Choose the art style of the whole video, Realistic, Cartoon, Anime, Stylized 3D or Illustrated.
 4. **Shots.** Choose the scene, the camera and the characters. Each shot's picture is drawn by Blender.
 5. **Text.** Add captions, timed to the voice, and titles.
 6. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
@@ -75,7 +75,8 @@ The storyboard itself has a `title`, a `format` (`vertical`, `wide`, `square`), 
 the words on screen, with `captions` (`none`, `highlight`, `word`, `box`), `place` (`low`, `center`), `font`
 (`rounded`, `clean`, `impact`) and `color`.
 
-`style` is the art style, a name from `library/styles`; left out, it is `3d`.
+`style` is the art style, a name from `library/styles`; left out, it is `3d`. A character's `person` says how the
+Realistic style draws it: `body`, `features`, `age`, `hair` and `outfit` (see `people.py`).
 
 `music` is a song under the whole video: `file` in the `audio` folder, `volume` (1 is as loud as the voice), `start`
 in seconds into the song, and `duck` (`true` turns it down while someone speaks). It repeats if it is short, and fades
@@ -93,6 +94,7 @@ out at the end.
 | `src/videostudio/blender/` | The code that runs inside Blender |
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
+| `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
 | `src/videostudio/blender/looks.py`, `paint.py` | Art styles: light and color in Blender, then ink, paint and paper on the frames |
 | `src/videostudio/captions.py`, `lettering.py` | When each word is said, and drawing captions and titles |
 | `src/videostudio/produce.py`, `media.py` | From storyboard to stills and video |

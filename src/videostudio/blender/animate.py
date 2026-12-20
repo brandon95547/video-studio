@@ -7,9 +7,8 @@ from mathutils import Euler
 
 from .. import performance as perf
 from . import mouth
-from .character import EYE, HEAD_CENTER, HEAD_SIZE, on_head, pose_bone
 
-LID_OPEN, LID_CLOSED = math.radians(-32), math.radians(88)
+BROWS = ("browUp", "browDown", "browSad")
 MOODS = {  # what each mood adds to the face, under whatever it is performing
     "neutral": {},
     "happy": {"mouthSmile": 0.6, "browUp": 0.25},
@@ -67,7 +66,7 @@ def _euler(x=0.0, y=0.0, z=0.0):
     return Euler([math.radians(a) for a in (x, y, z)])
 
 
-def _body(character, action, now, loud, beat, seed):
+def _body(action, wave, now, loud, beat, seed):
     breath = math.sin(now * 1.9 + seed)
     sway = math.sin(now * 0.9 + seed * 2)
     turns = {
@@ -81,8 +80,8 @@ def _body(character, action, now, loud, beat, seed):
     if action == "wave":
         up = min(1.0, max(0.0, now - 0.2) / 0.45)
         up = up * up * (3 - 2 * up)
-        turns["upperArm.R"] = _euler(y=78 * up)
-        turns["lowerArm.R"] = _euler(y=(88 + 20 * math.sin(now * 9)) * up)
+        turns["upperArm.R"] = _euler(y=wave[0] * up)
+        turns["lowerArm.R"] = _euler(y=(wave[1] + 20 * math.sin(now * 9)) * up)
     if action == "dance":
         # The bass drops the hips, the middle lifts the arms and the treble shakes the hands.
         bass, middle, treble = beat
@@ -93,30 +92,11 @@ def _body(character, action, now, loud, beat, seed):
             lift = 24 + 52 * middle + 14 * swing * sign
             turns[f"upperArm.{side}"] = _euler(x=-16 * bass, y=lift * sign)
             turns[f"lowerArm.{side}"] = _euler(x=-35, y=(38 + 42 * treble) * sign)
-    for name, turn in turns.items():
-        yield pose_bone(character, name, turn)
-
-
-def _face(character, get, blink, gaze):
-    side_look, up_look = gaze
-    for side, sign in (("Left", 1), ("Right", -1)):
-        eye, lid, brow = character.eyes[side], character.lids[side], character.brows[side]
-        eye.rotation_euler = _euler(x=-22 * up_look, z=28 * side_look)
-        closed = min(1.0, max(get("droop"), blink(side)))
-        lid.rotation_euler.x = LID_OPEN - math.radians(10) * up_look * (1 - closed) + (LID_CLOSED - LID_OPEN) * closed
-        lift = 0.06 * get("browUp") - 0.045 * get("browDown")
-        brow.location = on_head(EYE.x * sign, character.brow_height + lift, 0.02)
-        brow.rotation_euler.y = math.radians(
-            sign * (10 * get("browUp") - 14 * get("browDown") - 4 + 22 * get("browSad"))
-        )
-        yield eye, "rotation_euler"
-        yield lid, "rotation_euler"
-        yield brow, "rotation_euler"
-        yield brow, "location"
+    return turns
 
 
 def animate(character, cast, length, frames, fps, seed):
-    """Keys the frames given, of a shot length frames long.
+    """Keys the frames given, of a shot length frames long, on a character of either kind.
 
     Without a performance the character idles: it breathes, sways and blinks.
     """
@@ -124,7 +104,6 @@ def animate(character, cast, length, frames, fps, seed):
     tracked = played["channels"]
     mood, sound = MOODS[cast.get("mood", "neutral")], cast.get("sound")
     blinks, rests = _blinks(length / fps, seed), _gaze(length / fps, seed)
-    jaw, faces = character.head.data.shape_keys.key_blocks["jawOpen"], []
     for frame in frames:
         now = (frame - 1) / fps
 
@@ -136,24 +115,22 @@ def animate(character, cast, length, frames, fps, seed):
 
         def blink(side, now=now):
             # A tracker rarely reads past about 0.6 on a fully closed eye.
-            return get(f"eyeBlink{side}") * 1.6 if f"eyeBlink{side}" in tracked else _own_blink(blinks, now)
+            shut = get(f"eyeBlink{side}") * 1.6 if f"eyeBlink{side}" in tracked else _own_blink(blinks, now)
+            return min(1.0, max(get("droop"), shut))
 
         loud = perf.sample(played, "jawOpen", now)
-        for bone in _body(character, cast["action"], now, loud, (band(1, 2), band(3, 4, 5), band(6, 7, 8)), seed):
-            bone.keyframe_insert("rotation_quaternion", frame=frame)
+        turns = _body(cast["action"], character.wave, now, loud, (band(1, 2), band(3, 4, 5), band(6, 7, 8)), seed)
         sway = math.sin(now * 1.1 + seed)
-        head = _euler(
+        turns["head"] = _euler(
             x=get("headNod") + 0.8 * sway + (0 if "headNod" in tracked else 4 * loud),
             y=-get("headTilt") + (0 if "headTilt" in tracked else 2.2 * sway),
             z=get("headTurn") + (0 if "headTurn" in tracked else 3 * math.sin(now * 0.7 + seed)),
         )
-        pose_bone(character, "head", head).keyframe_insert("rotation_quaternion", frame=frame)
-        gaze = (get("lookSide"), get("lookUp")) if "lookSide" in tracked else _looks(rests, now)
-        for part, path in _face(character, get, blink, gaze):
-            part.keyframe_insert(path, frame=frame)
-        faces.append({name: get(name) for name in mouth.CHANNELS})
+        face = {name: get(name) for name in (*mouth.CHANNELS, *BROWS)}
         # Lips that meet hold the jaw up, however open it was about to be.
-        jaw.value = min(1.0, max(0.0, faces[-1]["jawOpen"])) * (1 - 0.6 * min(1.0, faces[-1]["mouthClose"]))
-        jaw.keyframe_insert("value", frame=frame)
-        faces[-1]["jawOpen"] = jaw.value
-    mouth.perform(character.mouth, faces, frames, HEAD_SIZE, HEAD_CENTER.z)
+        face["jawOpen"] = min(1.0, max(0.0, face["jawOpen"])) * (1 - 0.6 * min(1.0, face["mouthClose"]))
+        face |= {"blinkLeft": blink("Left"), "blinkRight": blink("Right")}
+        looks = (get("lookSide"), get("lookUp")) if "lookSide" in tracked else _looks(rests, now)
+        face |= {"lookSide": looks[0], "lookUp": looks[1]}
+        character.show(frame, turns, face)
+    character.finish(frames)

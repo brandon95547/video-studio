@@ -4,10 +4,32 @@ set -e
 cd "$(dirname "$0")/.."
 [ -d .venv ] || "${PYTHON:-python3.11}" -m venv .venv
 .venv/bin/pip install -q -r requirements.lock
-model=library/models/face_landmarker.task
-sum=64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
-mkdir -p library/models
-[ -f "$model" ] || curl -fsSL -o "$model" \
-  https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-echo "$sum  $model" | shasum -a 256 -c -
+
+# fetch FILE URL SHA256: downloads a file once, and checks it is the one expected.
+fetch() {
+  [ -f "$1" ] || curl -fsSL -o "$1" "$2"
+  echo "$3  $1" | shasum -a 256 -c - >/dev/null
+}
+mkdir -p library/models cache/downloads
+fetch library/models/face_landmarker.task \
+  https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task \
+  64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+
+# The Realistic style's people: MPFB (GPL code) and MakeHuman's assets (CC0), about 330 MB.
+blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
+assets="$HOME/Library/Application Support/Blender/4.5/extensions/.user/user_default/mpfb/data"
+if [ ! -d "$assets/targets/faceunits" ]; then
+  fetch cache/downloads/mpfb.zip \
+    https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip \
+    c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad
+  fetch cache/downloads/system.zip \
+    https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip \
+    b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107
+  fetch cache/downloads/faceunits01.zip https://files.makehumancommunity.org/functional/faceunits01.zip \
+    d113107bd7eb59f3af4df6fc0ec29bfcc593f496d0b336aec14f086a80ce7146
+  "$blender" -b --command extension install-file -r user_default --enable cache/downloads/mpfb.zip
+  mkdir -p "$assets"
+  unzip -qo cache/downloads/system.zip -d "$assets"
+  unzip -qo cache/downloads/faceunits01.zip -d "$assets"
+fi
 bin/studio doctor

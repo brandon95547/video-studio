@@ -11,7 +11,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from videostudio.blender import animate, character, looks, scene  # noqa: E402
+from videostudio.blender import animate, character, looks, person, scene  # noqa: E402
 
 
 def settings(size, fps, scale, samples):
@@ -37,17 +37,28 @@ def build(job, shot):
     # A still needs only its own frame; a shot opened in Blender needs them all.
     keyed = shot["draw"] or list(range(1, frames + 1))
     now.frame_start, now.frame_end = 1, frames
-    scene.build(shot["scene"], shot["sound"], keyed, job["fps"])
+    scene.build(shot["scene"], shot["sound"], keyed, job["fps"], shot["style"])
     top = 0.0
     for number, cast in enumerate(shot["cast"]):
         cast["sound"] = shot["sound"]
-        made = character.build(looks.proportions(cast["character"], shot["style"]), cast["position"], cast["turn"])
+        where = (cast["position"], cast["turn"])
+        if shot["style"].get("people"):
+            made = person.build(cast["character"], cast["model"], *where)
+        else:
+            made = character.build(looks.proportions(cast["character"], shot["style"]), *where)
         animate.animate(made, cast, frames, keyed, job["fps"], seed=number + 1)
-        top = max(top, character.top(made))
+        top = max(top, made.top)
     across = [c["position"][0] for c in shot["cast"]]
     left, right = (min(across), max(across)) if across else (0.0, 0.0)
     scene.camera(
-        shot["framing"], shot["move"], job["size"][0] / job["size"][1], frames, (left + right) / 2, right - left, top
+        shot["framing"],
+        shot["move"],
+        job["size"][0] / job["size"][1],
+        frames,
+        (left + right) / 2,
+        right - left,
+        top,
+        shot["style"],
     )
     looks.apply(shot["style"], shot["folder"] if shot["draw"] and shot["style"]["paint"] else None)
     return now

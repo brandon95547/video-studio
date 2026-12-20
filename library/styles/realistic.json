@@ -1,0 +1,11 @@
+{
+  "order": 1,
+  "name": "Realistic",
+  "about": "A lifelike person, with real skin, hair and clothes",
+  "people": true,
+  "shading": "soft",
+  "blur": 2.8,
+  "ambient": 0.4,
+  "light": 1.15,
+  "paint": []
+}

@@ -1,7 +1,7 @@
 {
-  "name": "Storybook Cartoon",
-  "about": "Gentle color on textured paper, like a picture book",
-  "group": "cartoon",
+  "order": 5,
+  "name": "Illustrated",
+  "about": "Soft color and ink on textured paper, like a picture book",
   "shading": "toon",
   "steps": [
     0.35,

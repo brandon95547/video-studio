@@ -57,27 +57,28 @@ def stills(board, folder):
     return files
 
 
-def portrait(kind, name, home):
-    """A picture of a character, or of a scene or a style with someone in it."""
+def portrait(kind, name, home, style=storyboard.STYLE):
+    """A picture of a character in a style, or of a scene or a style with someone in it."""
     about = drawing.spec(kind, name)
     someone = about if kind == "characters" else drawing.spec("characters", "milo")
     scene = about if kind == "scenes" else drawing.spec("scenes", "bright-studio")
     member = {"character": someone, "position": [0, 0], "turn": 0, "action": "idle", "performance": None}
     made = {
         "frames": 60,
-        "style": about if kind == "styles" else drawing.spec("styles", storyboard.STYLE),
+        "style": about if kind == "styles" else drawing.spec("styles", style),
         "scene": scene,
         "framing": "medium" if kind == "styles" else "wide",
         "move": "still",
         "cast": [member],
         "sound": performance.make(30, MID_SONG) if kind == "scenes" else None,
     }
-    file = home / f"{kind}-{name}.{drawing.fingerprint(made, PORTRAIT)}.webp"
+    named = f"{kind}-{name}" + (f"-{style}" if style != storyboard.STYLE else "")
+    file = home / f"{named}.{drawing.fingerprint(made, PORTRAIT)}.webp"
     if not file.is_file():
         job = _still(made, 1, file)
         drawing.run(PORTRAIT, 30, "final", [job])
         _collect(job, file)
-    _prune(home, f"{kind}-{name}.*.webp", [file])
+    _prune(home, f"{named}.*.webp", [file])
     return file
 
 

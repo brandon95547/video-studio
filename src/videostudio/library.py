@@ -3,7 +3,7 @@
 import json
 import re
 
-from . import projects, storyboard
+from . import people, projects, storyboard
 from .paths import LIBRARY, library_names
 from .storyboard import StoryboardError
 
@@ -39,6 +39,12 @@ def _check_character(data):
         _number(data.get(size, 1.0), low, high, size)
     for part in COLORS:
         _color(data.get("colors", {}).get(part), part)
+    person = data.get("person", {})
+    if not isinstance(person, dict) or not set(person) <= set(people.CHOICES):
+        raise StoryboardError(f"As a person, a character has {', '.join(people.CHOICES)}.")
+    for what, allowed in people.CHOICES.items():
+        if what in person and person[what] not in allowed:
+            raise StoryboardError(f"As a person, {what} must be one of {', '.join(allowed)}.")
 
 
 def _check_scene(data):

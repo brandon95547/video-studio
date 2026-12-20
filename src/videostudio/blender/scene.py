@@ -13,6 +13,12 @@ FRAMINGS = {  # what the camera fits in: (center height, height, width), in mete
     "medium": (1.5, 1.75, 1.95),
     "close": (1.76, 1.2, 1.2),
 }
+PEOPLE_TALL = 2.1
+PEOPLE_FRAMINGS = {  # a person's head is smaller, so the camera comes closer
+    "wide": (1.08, 2.5, 1.6),
+    "medium": (1.62, 1.25, 0.8),
+    "close": (1.9, 0.68, 0.4),
+}
 LENS, SENSOR = 60, 24
 
 
@@ -44,17 +50,19 @@ def _bars(prop, sound, frames, fps):
             bar.keyframe_insert("location", index=2, frame=frame)
 
 
-def build(spec, sound, frames, fps):
+def build(spec, sound, frames, fps, style):
     _backdrop(spec["backdrop"])
     world = bpy.data.worlds.new("world")
     bpy.context.scene.world = world
     world.use_nodes = True
     fill = world.node_tree.nodes["Background"]
     fill.inputs["Color"].default_value = shapes.linear(spec["ambient"]["color"])
-    fill.inputs["Strength"].default_value = spec["ambient"]["strength"]
+    fill.inputs["Strength"].default_value = spec["ambient"]["strength"] * style.get("ambient", 1.0)
     for light in spec["lights"]:
         at, color = light["at"], light.get("color", "#ffffff")
-        shapes.area_light(light["name"], at, Vector((0, 0, 1.3)), light["power"], light["size"], color)
+        shapes.area_light(
+            light["name"], at, Vector((0, 0, 1.3)), light["power"] * style.get("light", 1.0), light["size"], color
+        )
     solids = {"box": shapes.box, "ball": shapes.ball, "cylinder": shapes.cylinder}
     for prop in spec.get("props", []):
         if prop["shape"] == "bars":
@@ -64,9 +72,12 @@ def build(spec, sound, frames, fps):
             shapes.add(prop["shape"], solids[prop["shape"]](), look, at=prop["at"], size=prop["size"])
 
 
-def camera(framing, move, aspect, frames, middle=0.0, spread=0.0, top=0.0):
+def camera(framing, move, aspect, frames, middle=0.0, spread=0.0, top=0.0, style=None):
     """Frames the cast: the middle of where they stand, the width they spread over, and their top."""
-    height, tall, wide = FRAMINGS[framing]
+    style = style or {}
+    height, tall, wide = (PEOPLE_FRAMINGS if style.get("people") else FRAMINGS)[framing]
+    if style.get("people") and framing != "wide":
+        height += top - PEOPLE_TALL  # the face stays in its place, however tall they are
     over = max(0.0, top + 0.12 - (height + tall / 2))  # tall ears and hats
     height, tall = height + over / 2, tall + over
     lens = bpy.data.cameras.new("camera")
@@ -76,6 +87,12 @@ def camera(framing, move, aspect, frames, middle=0.0, spread=0.0, top=0.0):
     bpy.context.scene.camera = made
     target = Vector((middle, 0, height))
     distance = max(tall, (wide + spread) / aspect) / 2 / (SENSOR / 2 / LENS)
+    if style.get("blur"):
+        lens.dof.use_dof, lens.dof.focus_distance, lens.dof.aperture_fstop = (
+            True,
+            distance - 0.12,
+            style["blur"],
+        )  # on the face
     for frame in range(1, frames + 1):
         done = (frame - 1) / max(1, frames - 1)
         done = done * done * (3 - 2 * done)

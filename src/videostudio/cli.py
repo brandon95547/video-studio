@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import drawing, media, performance, produce, projects, storyboard
+from . import drawing, media, people, performance, produce, projects, storyboard
 from .paths import BLENDER, FACE_MODEL, FFMPEG, LIBRARY, ROOT, library_names
 
 
@@ -67,6 +67,7 @@ def doctor(args):
         "Blender": Path(BLENDER).is_file(),
         "ffmpeg": shutil.which(FFMPEG) is not None,
         "Face model": FACE_MODEL.is_file(),
+        "People (for the Realistic style)": people.installed(),
     }
     for name, good in checks.items():
         print(f"{'ok     ' if good else 'MISSING'}  {name}")

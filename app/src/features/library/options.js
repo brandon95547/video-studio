@@ -34,6 +34,77 @@ export const COLORS = [
   ['shoes', 'Shoes and hat'],
 ];
 
+/** How a character looks as a real person. The server checks the same names (people.py). */
+export const PERSON = [
+  [
+    'body',
+    'Body',
+    [
+      ['woman', 'Woman'],
+      ['man', 'Man'],
+    ],
+  ],
+  [
+    'features',
+    'Features',
+    [
+      ['african', 'African'],
+      ['asian', 'Asian'],
+      ['european', 'European'],
+      ['mixed', 'Mixed'],
+    ],
+  ],
+  [
+    'age',
+    'Age',
+    [
+      ['young', 'Young'],
+      ['middle', 'Middle-aged'],
+      ['older', 'Older'],
+    ],
+  ],
+  [
+    'hair',
+    'Hair',
+    [
+      ['short', 'Short'],
+      ['cropped', 'Cropped'],
+      ['swept', 'Swept back'],
+      ['afro', 'Afro'],
+      ['bob', 'Bob'],
+      ['long', 'Long'],
+      ['ponytail', 'Ponytail'],
+      ['braid', 'Braid'],
+      ['none', 'None'],
+    ],
+  ],
+  [
+    'outfit',
+    'Outfit',
+    [
+      ['tee', 'T-shirt and jeans'],
+      ['sweater', 'Sweater'],
+      ['shirt', 'Shirt'],
+      ['jacket', 'Jacket'],
+      ['suit', 'Suit'],
+    ],
+  ],
+];
+const SAME_HAIR = { short: 'swept', long: 'long', bun: 'ponytail', curly: 'afro', mohawk: 'swept', none: 'none' };
+
+/** The person a character is: what its file says, and the same guess the server makes for the rest. */
+export function personOf(character) {
+  const long = ['long', 'bun'].includes(character.hair);
+  return {
+    body: long ? 'woman' : 'man',
+    features: 'mixed',
+    age: 'young',
+    hair: SAME_HAIR[character.hair ?? 'short'],
+    outfit: 'tee',
+    ...character.person,
+  };
+}
+
 const SKINS = ['#f3d9cf', '#e0ac8a', '#c98a62', '#a9744a', '#8a5a3c', '#5d3a28'];
 const FURS = ['#8d7bd8', '#7fb7a3', '#e8a15c', '#9aa5b5', '#d98cb3', '#f1ead9'];
 const HAIRS = ['#2b1b14', '#4c2c17', '#6b2a17', '#e08b3e', '#e8cf8a', '#3b2f66', '#c9c9cf'];

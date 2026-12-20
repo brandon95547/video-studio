@@ -5,7 +5,7 @@ so any performance or action works on any of them. It faces -Y, and Left is its 
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import bpy
 from mathutils import Matrix, Vector
@@ -25,6 +25,7 @@ HEAD_CENTER = Vector((0, 0, 0.46))  # from the head bone's start
 HEAD_SIZE = Vector((0.52, 0.47, 0.5))
 EYE = Vector((0.185, -0.375, 0.52))
 EYE_SIZE = 0.115
+LID_OPEN, LID_CLOSED = math.radians(-32), math.radians(88)
 
 
 @dataclass
@@ -37,6 +38,43 @@ class Character:
     head: object
     mouth: object
     brow_height: float
+    wave: tuple = (78, 88)  # how far each part of the arm lifts
+    faces: list = field(default_factory=list)
+
+    @property
+    def top(self):
+        """The height of its highest point, in the scene."""
+        bpy.context.view_layer.update()
+        parts = [p for p in self.root.children_recursive if p.type == "MESH"]
+        return max((p.matrix_world @ Vector(corner)).z for p in parts for corner in p.bound_box)
+
+    def show(self, frame, turns, face):
+        """Keys one moment: turns by bone name, and the face's channels."""
+        for name, turn in turns.items():
+            # A turn is given in the character's own space, not the bone's.
+            bone = self.skeleton.pose.bones[name]
+            rest = bone.bone.matrix_local.to_3x3()
+            bone.rotation_quaternion = (rest.inverted() @ turn.to_matrix() @ rest).to_quaternion()
+            bone.keyframe_insert("rotation_quaternion", frame=frame)
+        for side, sign in (("Left", 1), ("Right", -1)):
+            eye, lid, brow, shut = self.eyes[side], self.lids[side], self.brows[side], face[f"blink{side}"]
+            eye.rotation_euler = [math.radians(a) for a in (-22 * face["lookUp"], 0, 28 * face["lookSide"])]
+            follow = math.radians(10) * face["lookUp"] * (1 - shut)
+            lid.rotation_euler.x = LID_OPEN - follow + (LID_CLOSED - LID_OPEN) * shut
+            lift = 0.06 * face["browUp"] - 0.045 * face["browDown"]
+            brow.location = on_head(EYE.x * sign, self.brow_height + lift, 0.02)
+            slant = 10 * face["browUp"] - 14 * face["browDown"] - 4 + 22 * face["browSad"]
+            brow.rotation_euler.y = math.radians(sign * slant)
+            for part, path in ((eye, "rotation_euler"), (lid, "rotation_euler"), (brow, "rotation_euler")):
+                part.keyframe_insert(path, frame=frame)
+            brow.keyframe_insert("location", frame=frame)
+        jaw = self.head.data.shape_keys.key_blocks["jawOpen"]
+        jaw.value = face["jawOpen"]
+        jaw.keyframe_insert("value", frame=frame)
+        self.faces.append(face)
+
+    def finish(self, frames):
+        mouth.perform(self.mouth, self.faces, frames, HEAD_SIZE, HEAD_CENTER.z)
 
 
 def _skeleton(name, root):
@@ -253,18 +291,3 @@ def build(spec, at=(0, 0), turn=0.0):
     _hair(head, spec.get("hair", "short"), shapes.material(colors["hair"], 0.7))
     lips = mouth.build(head, colors["skin"], HEAD_SIZE, HEAD_CENTER.z)
     return Character(root, rig, eyes, lids, brows, skull, lips, EYE.z + brow_lift(eye_size))
-
-
-def pose_bone(character, name, turn):
-    """Turns a bone by a rotation given in the character's own space, not the bone's."""
-    bone = character.skeleton.pose.bones[name]
-    rest = bone.bone.matrix_local.to_3x3()
-    bone.rotation_quaternion = (rest.inverted() @ turn.to_matrix() @ rest).to_quaternion()
-    return bone
-
-
-def top(character):
-    """The height of the character's highest point, in the scene."""
-    bpy.context.view_layer.update()
-    parts = [p for p in character.root.children_recursive if p.type == "MESH"]
-    return max((p.matrix_world @ Vector(corner)).z for p in parts for corner in p.bound_box)

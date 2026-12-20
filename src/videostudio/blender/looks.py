@@ -1,4 +1,4 @@
-"""Gives everything already built the look of an art style: its light, its colors and its proportions.
+"""Gives everything already built the look of an art style: its light and its proportions.
 
 The rest of a style, such as ink lines and brush strokes, is laid on the finished frames by
 paint.py. For that, each part is also drawn in a plain color of its own, to a second picture.
@@ -15,16 +15,6 @@ GROUPS |= {"upperArm": "arm", "lowerArm": "arm", "leg": "hips", "inner": "ear", 
 GROUPS |= {"lidLeft": "head", "lidRight": "head", "neck": "head"}
 FACE = ("eye", "mouth")
 LIGHT = (-0.55, -0.6, 0.58)
-KEPT = (
-    "lash",
-    "shadow",
-    "iris",
-    "pupil",
-    "glint",
-    "eyeLeft",
-    "eyeRight",
-    "mouth",
-)  # faces stay readable in any palette
 
 
 def proportions(spec, style):
@@ -37,37 +27,7 @@ def _name(thing):
     return thing.name.split(".")[0]
 
 
-def _nearest(color, palette, taken):
-    """The palette's color closest to this one, judged mostly by how light it is.
-
-    One already standing for another color is passed over for a near match, so a face and a
-    shirt don't turn into one shape. taken: {palette color: the color it stands for}
-    """
-
-    def apart(name):
-        other = shapes.display(shapes.linear(name))
-        r, g, b = (a - c for a, c in zip(color, other, strict=True))
-        used = 0.6 if taken.get(name, color) != color else 0
-        return r * r + g * g + b * b + 2 * (0.3 * r + 0.59 * g + 0.11 * b) ** 2 + used
-
-    best = min(palette, key=apart)
-    taken.setdefault(best, color)
-    return shapes.display(shapes.linear(best))
-
-
-def _sky(nodes, links):
-    """Clouds that stay where they are while the part moves, as if it were a window."""
-    where, noise, ramp = (nodes.new(f"ShaderNode{n}") for n in ("TexCoord", "TexNoise", "ValToRGB"))
-    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 5.0, 6.0
-    blue, white = ramp.color_ramp.elements
-    blue.position, white.position = 0.46, 0.64
-    blue.color, white.color = shapes.linear("#4d9fe0"), shapes.linear("#ffffff")
-    links.new(where.outputs["Window"], noise.inputs["Vector"])
-    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    return ramp.outputs["Color"]
-
-
-def _toon(made, color, style, sky):
+def _toon(made, color, style):
     """Light in clean steps, as ink and flat paint show it."""
     nodes, links = made.node_tree.nodes, made.node_tree.links
     nodes.clear()
@@ -76,16 +36,7 @@ def _toon(made, color, style, sky):
     links.new(mix.outputs[0], glow.inputs["Color"])
     mix.inputs["Color2"].default_value = color
     shade = shapes.linear(style.get("shade", "#8f86b0"))
-    if sky:
-        source = _sky(nodes, links)
-        dark = nodes.new("ShaderNodeMixRGB")
-        dark.blend_type, dark.inputs["Fac"].default_value = "MULTIPLY", 1.0
-        dark.inputs["Color2"].default_value = shade
-        links.new(source, dark.inputs["Color1"])
-        links.new(source, mix.inputs["Color2"])
-        links.new(dark.outputs[0], mix.inputs["Color1"])
-    else:
-        mix.inputs["Color1"].default_value = (*(c * s for c, s in zip(color[:3], shade[:3], strict=True)), 1.0)
+    mix.inputs["Color1"].default_value = (*(c * s for c, s in zip(color[:3], shade[:3], strict=True)), 1.0)
     if style["shading"] == "flat":
         mix.inputs["Fac"].default_value = 1.0
         return
@@ -169,8 +120,6 @@ def apply(style, folder):
     if style["shading"] != "soft":
         _drawn_details()
     parts = [p for p in bpy.context.scene.objects if p.type == "MESH"]
-    recolor, palette = style.get("colors", {}), style.get("palette")
-    sky, taken = set(style.get("sky", [])), {}
     if style["shading"] != "soft":
         for part in parts:
             name = _name(part)
@@ -180,19 +129,14 @@ def apply(style, folder):
                 if not shader:
                     continue
                 color = tuple(shader.inputs["Base Color"].default_value)
-                if name in recolor:
-                    color = shapes.linear(recolor[name])
-                elif palette and name not in KEPT:
-                    color = (*shapes.undisplay(_nearest(shapes.display(color), palette, taken)), 1.0)
                 if name == "nose":  # no line goes around it, so its color has to show it
                     color = (*(c * 0.82 for c in color[:3]), 1.0)
-                clouds = GROUPS.get(name, name) in sky
                 flat = name in ("backdrop", "shadow", "glint")
-                key = f"look-{[round(c, 4) for c in color]}-{clouds}-{flat}"
+                key = f"look-{[round(c, 4) for c in color]}-{flat}"
                 if key not in bpy.data.materials:
                     made = bpy.data.materials.new(key)
                     made.use_nodes = True
-                    _toon(made, color, style | ({"shading": "flat"} if flat else {}), clouds)
+                    _toon(made, color, style | ({"shading": "flat"} if flat else {}))
                 slot.material = bpy.data.materials[key]
         bpy.context.scene.view_settings.view_transform = "Standard"
         bpy.context.scene.view_settings.look = "None"

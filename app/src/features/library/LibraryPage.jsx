@@ -3,7 +3,7 @@ import { api } from '../../shared/api.js';
 import { freeName, words } from '../../shared/names.js';
 import { go } from '../../shared/route.js';
 import { useSaved } from '../../shared/useSaved.js';
-import { Button, Field, SaveState } from '../../shared/ui/controls.jsx';
+import { Button, Choices, Field, SaveState } from '../../shared/ui/controls.jsx';
 import { Confirm } from '../../shared/ui/Dialog.jsx';
 import CharacterForm from './CharacterForm.jsx';
 import SceneForm from './SceneForm.jsx';
@@ -14,7 +14,13 @@ const KINDS = {
   scenes: { title: 'Scenes', one: 'scene', Form: SceneForm },
 };
 const title = (name, item) => item.name ?? words(name);
-const picture = (kind, name, version) => `/api/library/${kind}/${name}/picture?v=${version}`;
+const picture = (kind, name, version, style = '3d') =>
+  `/api/library/${kind}/${name}/picture?v=${version}&style=${style}`;
+// A character can be seen as it is drawn, or as the Realistic style's person.
+const LOOKS = [
+  ['3d', 'Drawn'],
+  ['realistic', 'Real person'],
+];
 
 function Picture({ src, alt }) {
   const [shown, setShown] = useState('');
@@ -45,9 +51,18 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
     onSaved(name, value);
   });
   const { value, change } = draft;
+  const [look, setLook] = useState('3d');
+  const alt = value.about ?? title(name, value);
   return (
     <div className="editor">
-      <Picture src={picture(kind, name, draft.saved)} alt={value.about ?? title(name, value)} />
+      {kind === 'characters' ? (
+        <div className="seen">
+          <Choices label="Show" value={look} options={LOOKS} onChange={setLook} />
+          <Picture src={picture(kind, name, draft.saved, look)} alt={alt} />
+        </div>
+      ) : (
+        <Picture src={picture(kind, name, draft.saved)} alt={alt} />
+      )}
       <div className="panel">
         <div className="panel-head">
           <h2>{title(name, value)}</h2>

@@ -101,14 +101,16 @@ def delete_library(kind: str, name: str):
 
 
 @api.get("/api/library/{kind}/{name}/picture")
-def library_picture(kind: str, name: str):
+def library_picture(kind: str, name: str, style: str = storyboard.STYLE):
     if kind != "styles":
         library.check_kind(kind)
     if name not in library.everything(kind):
         raise StoryboardError(f"There is no {name} in the library.")
+    if style not in library.everything("styles"):
+        raise StoryboardError(f"There is no {style} style.")
     CACHE.mkdir(exist_ok=True)
     with pictures:
-        file = produce.portrait(kind, name, CACHE)
+        file = produce.portrait(kind, name, CACHE, style)
     return FileResponse(file, headers={"Cache-Control": "no-cache"})
 
 

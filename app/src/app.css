@@ -555,6 +555,23 @@
   .portrait img {
     width: 100%;
   }
+  .seen {
+    display: grid;
+    gap: var(--s3);
+    justify-items: center;
+  }
+  .person {
+    display: grid;
+    gap: var(--s3);
+    margin-top: var(--s4);
+    padding-top: var(--s4);
+    border: 0;
+    border-top: 1px solid var(--edge);
+  }
+  .person legend {
+    float: left;
+    font-weight: 600;
+  }
   .stage > .frame {
     max-width: 100%;
     max-height: 70vh;
@@ -675,7 +692,8 @@
       grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
     }
     .stage,
-    .portrait {
+    .seen,
+    .editor > .portrait {
       position: sticky;
       top: var(--s4);
     }

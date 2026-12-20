@@ -11,5 +11,4 @@ strokes, dots, backdrops, paper, film.
 Freestyle are heavy over a scene, while finding edges between plain colors costs little and gives even lines. Painting
 in Python can be tested without Blender. Strokes are the same on every frame, so they don't boil.
 
-**Limits.** Realism isn't offered: simple shapes under paint don't make a real person. Styles with their own backdrop
-(Surrealism, Art Deco and others) replace the scene's wall and keep its props.
+**Limits.** Simple shapes under paint don't make a real person, so Realistic is built another way (ADR 10).

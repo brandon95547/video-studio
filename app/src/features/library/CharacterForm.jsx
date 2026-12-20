@@ -1,5 +1,6 @@
 import { Button, Choices, Color, Slider } from '../../shared/ui/controls.jsx';
 import { COLORS, EARS, EXTRAS, HAIR, SIZES, surprise } from './options.js';
+import PersonFields from './PersonFields.jsx';
 
 export default function CharacterForm({ value, change }) {
   const set = (key) => (next) => change((c) => ({ ...c, [key]: next }));
@@ -33,6 +34,7 @@ export default function CharacterForm({ value, change }) {
           onChange={set(key)}
         />
       ))}
+      <PersonFields value={value} change={change} />
     </>
   );
 }

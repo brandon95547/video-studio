@@ -13,6 +13,9 @@
 - **An art style** is a file in `library/styles`: how Blender lights and colors things (`blender/looks.py`), then the
   steps painted over each frame, in order (`paint.py`). Nothing in a step may be random from frame to frame, or the
   picture boils. Look at a new one on two characters, in motion, with a blink.
+- **Realistic people** are made by MPFB, the MakeHuman add-on, which `bin/setup` installs, and kept in
+  `cache/people`; only `make_person.py` runs with the add-on. A person takes the same turns and face channels as a
+  drawn character (`person.py` `FACE`), so actions, moods and performances need no second version.
 - **New movement is a performance.** Any source (a face, a sound, later a body) writes the channels in
   `performance.py`, so it works on every character.
 - **`storyboard.py`, `performance.py` and `paths.py` run inside Blender too:** standard library only.
