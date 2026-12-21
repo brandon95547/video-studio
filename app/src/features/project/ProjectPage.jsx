@@ -1,54 +1,109 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api } from '../../shared/api.js';
+import { swap } from '../../shared/route.js';
 import { useSaved } from '../../shared/useSaved.js';
-import { SaveState } from '../../shared/ui/controls.jsx';
-import ScriptStep from './ScriptStep.jsx';
-import ShotsStep from './ShotsStep.jsx';
-import StyleStep from './StyleStep.jsx';
-import TextStep from './TextStep.jsx';
-import VoiceStep from './VoiceStep.jsx';
-import WatchStep from './WatchStep.jsx';
+import Inspector from './Inspector.jsx';
+import Rail from './Rail.jsx';
+import Slideout from './Slideout.jsx';
+import Timeline from './Timeline.jsx';
+import TopBar from './TopBar.jsx';
+import Viewer from './Viewer.jsx';
+import { useStills } from './stills.jsx';
+import { useVideos } from './videos.js';
+import { placeOf, TOOLS, VIDEOS, Workspace } from './workspace.js';
+import './workspace.css';
 
-const STEPS = [
-  ['script', 'Script', ScriptStep],
-  ['voice', 'Sound', VoiceStep],
-  ['style', 'Style', StyleStep],
-  ['shots', 'Shots', ShotsStep],
-  ['text', 'Text', TextStep],
-  ['watch', 'Watch', WatchStep],
-];
+// Off the first screen: loaded the first time they open.
+const VideosDrawer = lazy(() => import('./VideosDrawer.jsx'));
+const Finder = lazy(() => import('./Finder.jsx'));
+
+const typing = (target) => target.closest('input, textarea, select, [contenteditable]');
+
+/** What is selected, made whole again when the storyboard changes under it (a shot deleted, a cast member taken out). */
+function settle(sel, board) {
+  const shot = board.shots.find((s) => s.id === sel.shot) ?? board.shots[0];
+  if (shot.id !== sel.shot) return { kind: 'shot', shot: shot.id };
+  if (sel.kind === 'member' && !shot.cast[sel.index]) return { kind: 'shot', shot: shot.id };
+  if (sel.kind === 'voice' && !shot.audio) return { kind: 'shot', shot: shot.id };
+  if (sel.kind === 'music' && !board.music) return { kind: 'shot', shot: shot.id };
+  return sel;
+}
 
 function Project({ name, step, first, library }) {
   const draft = useSaved(first.storyboard, (value) => api(`/projects/${name}`, { method: 'PUT', json: value }));
-  const at = Math.max(
-    0,
-    STEPS.findIndex(([key]) => key === step),
-  );
-  const Step = STEPS[at][2];
-  const next = STEPS[at + 1];
+  const board = draft.value;
+  const [heard, setHeard] = useState(first.heard ?? {});
+  const stills = useStills(name, first.stills, draft);
+  const videos = useVideos(name, draft.flush);
+  const [chosen, select] = useState({ kind: 'shot', shot: board.shots[0].id });
+  const [finding, setFinding] = useState(false);
+  const sel = settle(chosen, board);
+  const shot = board.shots.find((s) => s.id === sel.shot);
+
+  const place = placeOf(step);
+  const panel = TOOLS.some(([key]) => key === place) ? place : '';
+  const open = (where) => swap('video', name, where === place ? '' : where);
+  const close = () => swap('video', name);
+
+  useEffect(() => {
+    const key = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setFinding(true);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      const tool = TOOLS[Number(e.key) - 1];
+      if (tool) open(tool[0]);
+      else if (e.key === 'Escape' && place && !document.querySelector('dialog[open]')) close();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+
+  const shared = {
+    name,
+    board,
+    change: draft.change,
+    draft,
+    library,
+    sel,
+    shot,
+    select,
+    open,
+    place,
+    heard,
+    hear: (file, seconds) => setHeard((was) => ({ ...was, [file]: seconds })),
+    stills,
+    videos,
+  };
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>{draft.value.title}</h1>
-        <SaveState {...draft} />
-      </div>
-      <nav className="steps" aria-label="Steps">
-        {STEPS.map(([key, label], i) => (
-          <a key={key} href={`#/video/${name}/${key}`} aria-current={i === at ? 'step' : undefined}>
-            <span aria-hidden="true">{i + 1}</span>
-            {label}
-          </a>
-        ))}
-      </nav>
-      <Step name={name} draft={draft} board={draft.value} change={draft.change} library={library} first={first} />
-      {next && (
-        <div className="next">
-          <a className="btn btn-primary" href={`#/video/${name}/${next[0]}`}>
-            Next: {next[1]}
-          </a>
+    <Workspace value={shared}>
+      <div className="workspace">
+        <TopBar onFind={() => setFinding(true)} />
+        <div className="ws">
+          <Rail panel={panel} />
+          <div className="center">
+            <Slideout panel={panel} onClose={close} />
+            <Viewer />
+            <Timeline />
+          </div>
+          <div className="right">
+            <Inspector />
+            {place === VIDEOS && (
+              <Suspense>
+                <VideosDrawer onClose={close} />
+              </Suspense>
+            )}
+          </div>
         </div>
+      </div>
+      {finding && (
+        <Suspense>
+          <Finder onClose={() => setFinding(false)} />
+        </Suspense>
       )}
-    </div>
+    </Workspace>
   );
 }
 

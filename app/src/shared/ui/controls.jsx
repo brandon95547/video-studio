@@ -1,7 +1,15 @@
 import { useId } from 'react';
+import { Icon } from './Icon.jsx';
 
-export function Button({ kind = 'plain', className = '', ...rest }) {
-  return <button type="button" className={`btn btn-${kind} ${className}`} {...rest} />;
+/** kind: plain, primary, quiet or danger. size: small (28 px) or the usual. icon: an icon before the words. */
+export function Button({ kind = 'plain', size = '', icon, className = '', children, ...rest }) {
+  const shape = size ? `btn-${size}` : '';
+  return (
+    <button type="button" className={`btn btn-${kind} ${shape} ${className}`} {...rest}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  );
 }
 
 export function Field({ label, hint, children }) {
@@ -107,6 +115,7 @@ export function Color({ label, value, onChange }) {
 export function SaveState({ busy, error }) {
   return (
     <span className={`save-state ${error ? 'bad' : ''}`} role="status">
+      {!error && !busy && <Icon name="check" />}
       {error || (busy ? 'Saving…' : 'Saved')}
     </span>
   );

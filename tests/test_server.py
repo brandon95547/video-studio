@@ -59,6 +59,10 @@ def test_a_recording_is_kept_until_it_is_replaced(app, video):
         assert app.put(f"/api/projects/{video}", json=data).status_code == 200
     assert [f.name for f in (PROJECTS / video / "audio").iterdir()] == [files[1]]
     assert app.get(f"/media/{video}/audio/{files[1]}").status_code == 200
+    assert app.get(f"/api/projects/{video}").json()["heard"] == {files[1]: pytest.approx(1.5, abs=0.05)}
+    listed = next(p for p in app.get("/api/projects").json() if p["name"] == video)
+    assert listed["format"] == "wide"
+    assert listed["seconds"] == pytest.approx(1.5 + sum(s["seconds"] for s in data["shots"][1:]), abs=0.05)
 
 
 def test_a_file_a_person_put_in_is_never_deleted(app, video):

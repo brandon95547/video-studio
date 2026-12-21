@@ -1,5 +1,7 @@
 # Video Studio: what is specific here
 
+- **A video's workspace has one home per control** (ADR 13): a value is changed in the inspector or in one panel,
+  never both; other places link there. Check this after any change to `app/src/features/project/`.
 - **The app (`app/`, `server/`) holds no logic of its own.** Routes call the modules the command line uses. After
   changing `app/`, run `npm --prefix app run build`: the server serves the built files.
 - **A new character part, mood or action** is added in three places: the code in `blender/`, the allowed names in

@@ -9,6 +9,7 @@ import CharacterForm from './CharacterForm.jsx';
 import SceneForm from './SceneForm.jsx';
 import { SIZES, surprise } from './options.js';
 import Turntable from './Turntable.jsx';
+import './library.css';
 
 const FromPicture = lazy(() => import('./FromPicture.jsx')); // only when asked for
 

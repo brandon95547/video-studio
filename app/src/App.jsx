@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import HomePage from './features/home/HomePage.jsx';
-import LibraryPage from './features/library/LibraryPage.jsx';
-import ProjectPage from './features/project/ProjectPage.jsx';
 import { useRoute } from './shared/route.js';
 import { api } from './shared/api.js';
+
+// Each page loads the first time it opens.
+const LibraryPage = lazy(() => import('./features/library/LibraryPage.jsx'));
+const ProjectPage = lazy(() => import('./features/project/ProjectPage.jsx'));
 
 const NAV = [
   ['', 'Videos'],
@@ -20,10 +22,22 @@ export default function App() {
     api('/library').then(setLibrary, (e) => setError(e.message));
   }, []);
 
+  const failed = error && <p className="notice bad">{error}</p>;
+  if (page === 'video') {
+    // A video is a workspace of its own, with its own top bar.
+    return (
+      failed ||
+      (library && (
+        <Suspense>
+          <ProjectPage key={name} name={name} step={step} library={library} />
+        </Suspense>
+      ))
+    );
+  }
   const inLibrary = page === 'characters' || page === 'scenes';
   return (
     <>
-      <header className="bar">
+      <header className="appbar">
         <a className="brand" href="#/">
           <span className="brand-mark" aria-hidden="true" />
           Video Studio
@@ -37,12 +51,13 @@ export default function App() {
         </nav>
       </header>
       <main>
-        {error && <p className="notice bad">{error}</p>}
+        {failed}
         {library && inLibrary && (
-          <LibraryPage key={page} kind={page} name={name} library={library} setLibrary={setLibrary} />
+          <Suspense>
+            <LibraryPage key={page} kind={page} name={name} library={library} setLibrary={setLibrary} />
+          </Suspense>
         )}
-        {library && page === 'video' && <ProjectPage key={name} name={name} step={step} library={library} />}
-        {library && !inLibrary && page !== 'video' && <HomePage templates={library.templates} />}
+        {library && !inLibrary && <HomePage library={library} />}
       </main>
     </>
   );

@@ -125,12 +125,8 @@ export function addShot(board, after) {
 
 export const removeShot = (board, id) => ({ ...board, shots: board.shots.filter((s) => s.id !== id) });
 
-export function moveShot(board, id, by) {
-  const at = board.shots.findIndex((s) => s.id === id);
-  const to = at + by;
-  if (to < 0 || to >= board.shots.length) return board;
-  return { ...board, shots: board.shots.toSpliced(at, 1).toSpliced(to, 0, board.shots[at]) };
-}
+/** Moves a shot earlier (by -1) or later (by 1). */
+export const moveShot = (board, id, by) => placeShot(board, id, board.shots.findIndex((s) => s.id === id) + by);
 
 /** Who performs a recording: the ones who did before, or else the first in the shot. */
 export const performers = (shot) => shot.cast.flatMap((member, index) => (member.performance ? [String(index)] : []));
@@ -169,3 +165,34 @@ export const addMember = (board, id, character) =>
 
 export const removeMember = (board, id, index) =>
   editShot(board, id, (shot) => ({ cast: lineUp(shot.cast.filter((_, i) => i !== index)) }));
+
+/** How long a shot lasts: its own seconds, or as long as its recording. heard: { file: seconds }. */
+export const lengthOf = (shot, heard) => shot.seconds ?? heard[shot.audio] ?? SILENT_SECONDS;
+
+/** What to call a shot: the start of what is said, or what happens, or its number. */
+export function shotName(shot, number) {
+  const text = (shot.line || shot.note || '').trim();
+  if (!text) return `Shot ${number}`;
+  const first = text.split(/(?<=[.!?])\s/)[0];
+  return first.length > 32 ? `${first.slice(0, 31).trimEnd()}…` : first;
+}
+
+/** Moves a shot to another place in the video, counted from 0. */
+export function placeShot(board, id, to) {
+  const at = board.shots.findIndex((s) => s.id === id);
+  const place = Math.max(0, Math.min(board.shots.length - 1, to));
+  if (at === place) return board;
+  return { ...board, shots: board.shots.toSpliced(at, 1).toSpliced(place, 0, board.shots[at]) };
+}
+
+/** The actions a character can do, in the groups the Moves panel shows them in. */
+export function movesInGroups(character, moves) {
+  const can = actionsFor(character, moves);
+  const basics = ACTIONS.map(([key]) => key);
+  const group = (test) => can.filter(([key]) => test(key)).map(([key, name]) => [key, name, moves[key]?.about]);
+  return [
+    ['Basics', group((key) => basics.includes(key))],
+    ['Go somewhere', group((key) => !basics.includes(key) && moves[key]?.travel)],
+    ['In place', group((key) => !basics.includes(key) && !moves[key]?.travel)],
+  ].filter(([, list]) => list.length);
+}

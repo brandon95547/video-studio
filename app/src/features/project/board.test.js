@@ -23,6 +23,24 @@ describe('shots', () => {
     expect(b.moveShot(board(), 'shot-2', -1).shots[0].id).toBe('shot-2');
     expect(b.moveShot(board(), 'hello', -1).shots[0].id).toBe('hello');
   });
+
+  test('a shot dragged to a place lands there', () => {
+    const three = b.addShot(board(), 'shot-2');
+    expect(b.placeShot(three, 'shot-3', 0).shots.map((s) => s.id)).toEqual(['shot-3', 'hello', 'shot-2']);
+    expect(b.placeShot(three, 'hello', 9).shots.map((s) => s.id)).toEqual(['shot-2', 'shot-3', 'hello']);
+  });
+
+  test('a shot lasts its own seconds, or as long as its recording', () => {
+    const recorded = b.setRecording(board(), 'hello', voice).shots[0];
+    expect(b.lengthOf(recorded, { [voice.audio]: 4.2 })).toBe(4.2);
+    expect(b.lengthOf(board().shots[1], {})).toBe(2);
+  });
+
+  test('a shot is called by its first sentence', () => {
+    expect(b.shotName({ line: 'Hi there. Welcome to the studio.' }, 1)).toBe('Hi there.');
+    expect(b.shotName({ line: '', note: '' }, 2)).toBe('Shot 2');
+    expect(b.shotName({ line: 'A'.repeat(40) }, 1)).toHaveLength(32);
+  });
 });
 
 describe('recordings', () => {
@@ -112,5 +130,25 @@ describe('moves', () => {
   test('a move that stays put drops the place it walked to', () => {
     const walking = b.setAction(board(), 'hello', 0, 'walk', moves);
     expect(cast(b.setAction(walking, 'hello', 0, 'jump', moves)).to).toBeNull();
+  });
+});
+
+describe('moves', () => {
+  const library = { walk: { name: 'Walk', travel: true }, clap: { name: 'Clap', about: 'Claps' } };
+  test('are grouped as the Moves panel shows them', () => {
+    const groups = b.movesInGroups({}, library);
+    expect(groups.map(([name]) => name)).toEqual(['Basics', 'Go somewhere', 'In place']);
+    expect(groups[2][1]).toEqual([['clap', 'Clap', 'Claps']]);
+  });
+  test('a figure from a picture only has the basics it can do', () => {
+    expect(b.movesInGroups({ figure: true }, library)).toEqual([
+      [
+        'Basics',
+        [
+          ['idle', 'Stand', undefined],
+          ['dance', 'Dance to the sound', undefined],
+        ],
+      ],
+    ]);
   });
 });

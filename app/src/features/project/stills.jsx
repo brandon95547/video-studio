@@ -25,19 +25,3 @@ export function useStills(name, first, { saved, busy }) {
 export function Still({ src, drawing }) {
   return src ? <img src={src} alt="" /> : <span className="muted">{drawing ? 'Drawing…' : 'No picture'}</span>;
 }
-
-/** The video's shots side by side, to choose one. */
-export function Strip({ board, stills, drawing, chosen, onChoose }) {
-  return (
-    <div className="strip" role="group" aria-label="Shots">
-      {board.shots.map((s, i) => (
-        <button key={s.id} type="button" aria-pressed={s.id === chosen} onClick={() => onChoose(s.id)}>
-          <span className={`frame ${board.format}`}>
-            <Still src={stills[s.id]} drawing={drawing} />
-          </span>
-          <span>Shot {i + 1}</span>
-        </button>
-      ))}
-    </div>
-  );
-}

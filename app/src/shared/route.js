@@ -14,3 +14,8 @@ export function useRoute() {
 export function go(...parts) {
   window.location.hash = `#/${parts.join('/')}`;
 }
+
+/** Changes the address without a new step in the browser's history, as opening a panel does. */
+export function swap(...parts) {
+  window.location.replace(`#/${parts.filter(Boolean).join('/')}`);
+}

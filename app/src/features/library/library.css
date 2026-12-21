@@ -1,0 +1,98 @@
+/* The Characters and Scenes pages. */
+@layer screens {
+  .shelf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1);
+  }
+  .shelf a {
+    display: flex;
+    align-items: center;
+    height: var(--control);
+    padding: 0 var(--s3);
+    border-radius: var(--r-ctl);
+    color: var(--fg-2);
+    font: 500 14px / 1 var(--font);
+    text-decoration: none;
+  }
+  .shelf a:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .shelf a[aria-current] {
+    background: var(--active);
+    color: var(--fg);
+  }
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
+    align-items: start;
+  }
+  .seen {
+    display: grid;
+    gap: var(--s3);
+    justify-items: center;
+  }
+  .portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 26rem);
+    aspect-ratio: 4 / 5;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .portrait img {
+    width: 100%;
+    transition: opacity 0.2s;
+  }
+  .portrait.is-waiting img {
+    opacity: 0.55;
+  }
+  .portrait > .chip {
+    position: absolute;
+    top: var(--s3);
+  }
+  .person {
+    display: grid;
+    gap: var(--s3);
+    margin-top: var(--s4);
+    padding-top: var(--s4);
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .person legend {
+    float: left;
+    font-weight: 600;
+  }
+  .choose {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .turntable {
+    display: grid;
+    gap: var(--s2);
+  }
+  .turntable img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--r-card);
+    background: var(--raised);
+  }
+  @media (min-width: 48rem) {
+    .editor {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    }
+    .seen,
+    .editor > .portrait {
+      position: sticky;
+      top: var(--s4);
+    }
+  }
+}

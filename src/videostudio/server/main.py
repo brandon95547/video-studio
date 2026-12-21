@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -19,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .. import figures, library, produce, projects, storyboard
+from .. import figures, library, media, produce, projects, storyboard
 from ..paths import APP, CACHE
 from ..storyboard import StoryboardError
 from .jobs import Jobs
@@ -123,11 +124,37 @@ def _ready_stills(name):
     return {file.name.split(".")[0]: f"/media/{name}/stills/{file.name}" for file in home.glob("*.webp")}
 
 
+@lru_cache(256)
+def _length_of(file, _changed):
+    return media.seconds_of(file)
+
+
+def _heard(data, folder):
+    """How long each recording in a video is, in seconds, by its file name."""
+    names = [shot.get("audio") for shot in data["shots"]] + [(data.get("music") or {}).get("file")]
+    found = {}
+    for name in filter(None, names):
+        file = folder / "audio" / name
+        if file.is_file():
+            found[name] = _length_of(str(file), file.stat().st_mtime)
+    return found
+
+
 def _summary(name):
     data, folder = storyboard.read(name)
     first = _ready_stills(name).get(data["shots"][0]["id"])
     changed = (folder / "storyboard.json").stat().st_mtime
-    return {"name": name, "title": data["title"], "shots": len(data["shots"]), "picture": first, "changed": changed}
+    heard = _heard(data, folder)
+    seconds = sum(shot.get("seconds") or heard.get(shot.get("audio"), 0) for shot in data["shots"])
+    return {
+        "name": name,
+        "title": data["title"],
+        "shots": len(data["shots"]),
+        "format": data.get("format", "vertical"),
+        "seconds": seconds,
+        "picture": first,
+        "changed": changed,
+    }
 
 
 @api.post("/api/figures/{name}")
@@ -181,8 +208,8 @@ def create_project(new: NewProject):
 
 @api.get("/api/projects/{name}")
 def read_project(name: str):
-    data, _ = storyboard.read(name)
-    return {"storyboard": data, "stills": _ready_stills(name)}
+    data, folder = storyboard.read(name)
+    return {"storyboard": data, "stills": _ready_stills(name), "heard": _heard(data, folder)}
 
 
 @api.put("/api/projects/{name}")

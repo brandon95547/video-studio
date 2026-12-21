@@ -31,17 +31,24 @@ use by people and companies earning under $1M a year.
 Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
 computer. Keep its window open while you work. (It also needs Node 22.12 or later.)
 
-A video takes six steps, and everything saves by itself:
+**Home** starts a video from a template, and shows your recent videos, characters and scenes.
 
-1. **Script.** Write what is said and what happens, shot by shot.
-2. **Sound.** Record yourself, film your face, use a file, or let this Mac read the line. Pick more than one
-   character under "Who performs it" and they all play the same take. Add background music for the whole video.
-3. **Style.** Choose the art style of the whole video, Realistic, Cartoon, Anime, Stylized 3D or Illustrated.
-4. **Shots.** Choose the scene, the camera and the characters, and what each one does: stand, wave, dance, or a
-   built-in move like walk, run, jump, sneak or talk with hands. A move that goes somewhere gets a place to go to.
-   Each shot's picture is drawn by Blender.
-5. **Text.** Add captions, timed to the voice, and titles.
-6. **Watch.** Make a quick draft, fix what you like, then make the final. Only changed shots are drawn again.
+**A video** opens in one workspace, and everything saves by itself:
+
+- **The picture** of the shot you are on, in the middle. Drop a character on it to put them in the shot. Play shows
+  the latest draft.
+- **The timeline** below it: the shots, and the voice, music, titles and captions over them. Select any of them to
+  change it. Drag a shot to move it, or press Alt and an arrow key. Add shot puts a new one after the shot you are on.
+- **The inspector** on the right changes what is selected: a shot's scene, camera and length; a character's move,
+  mood and place; a recording, the song, a title or the captions.
+- **The tools** down the left open a panel each (keys 1 to 7, Escape to close): **Script** for what is said and what
+  happens, **Characters** to drag into a shot, **Scenes**, **Moves** (stand, wave, dance, walk, run, jump, sneak,
+  talk with hands and more), **Sound** to record your voice, film your face, use a file, let this Mac read the line or
+  add background music, **Style** for the art style of the whole video, and **Text** for the lettering.
+- **The top bar** holds the title, the shape (vertical, wide or square), ⌘K to find a shot or a tool, the videos
+  made so far, and **Make draft** (its arrow has **Make final**). Only changed shots are drawn again.
+
+Older links such as `#/video/name/voice` still open the matching panel.
 
 **Characters** and **Scenes** are designed once and used in any video. A character can also be made **from a
 picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, with a progress bar
