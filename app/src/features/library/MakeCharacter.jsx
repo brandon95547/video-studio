@@ -21,7 +21,7 @@ const SOURCES = {
     again: 'Try another picture',
   },
   video: {
-    title: 'Create a cameo',
+    title: 'Create an avatar',
     label: 'Video',
     accept: 'video/quicktime,video/mp4',
     choose: 'Choose a video',
@@ -33,15 +33,19 @@ const SOURCES = {
   },
 };
 
-// The ways to make a character, as New character offers them: a cameo, a picture, or one designed here.
+// The ways to make a character, as New character offers them: an avatar, a picture, or one designed here.
 const WAYS = [
-  ['video', 'Create a cameo', 'You, as a character: film your head turning, and it’s scanned onto a body that moves.'],
+  [
+    'video',
+    'Create an avatar',
+    'You, as a character: film your head turning, and it’s scanned onto a body that moves.',
+  ],
   ['picture', 'From a picture', 'Any character from one picture, such as an illustration or a creature you found.'],
   ['design', 'Design one', 'A character drawn in the studio’s own style: pick its shape, hair and colors.'],
 ];
 
 /**
- * New character: pick a way, then for a cameo or a picture, choose the file, watch it being made, and turn it
+ * New character: pick a way, then for an avatar or a picture, choose the file, watch it being made, and turn it
  * around to keep it or try another. taken: the characters' names so far. onMade(key, character) hears the one
  * kept; onDesign starts one designed in the studio; onClose ends.
  */
