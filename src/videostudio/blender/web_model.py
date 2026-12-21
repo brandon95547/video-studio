@@ -3,8 +3,9 @@
     blender -b --factory-startup --python web_model.py -- FOLDER
 
 Reads FOLDER/character.blend (a rigged character) or FOLDER/figure.glb (one made from a picture). The copy stands
-on the ground, centered, facing the viewer, as the character stands at rest. Its pictures are at most 1024 pixels,
-in JPEG, and it has no skeleton or face shapes: the app only turns it, the drawing is Blender's.
+on the ground, centered, facing the viewer, as the character stands at rest. Its pictures are JPEG, at most 1024
+pixels, but for a scanned head's own: that one picture holds a whole head and chest, and the face needs every pixel.
+It has no skeleton or face shapes: the app only turns it, the drawing is Blender's.
 """
 
 import sys
@@ -18,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from videostudio.blender.figures import load  # noqa: E402
 
 LARGEST = 1024
+SCANNED = "scan"  # the head scan_body.py puts on a body: its picture is kept as it is
 
 
 def _rigged(file):
@@ -40,14 +42,27 @@ def _rigged(file):
             thing.location -= Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
 
 
+def _pictures_of(thing):
+    """The pictures a shape's own looks draw with; none for no shape."""
+    looks = thing.data.materials if thing and thing.type == "MESH" else []
+    return {
+        node.image
+        for look in looks
+        if look and look.use_nodes
+        for node in look.node_tree.nodes
+        if node.type == "TEX_IMAGE" and node.image
+    }
+
+
 def main(folder):
     if (folder / "character.blend").is_file():
         _rigged(folder / "character.blend")
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         load(folder / "figure.glb")
+    scanned = _pictures_of(bpy.data.objects.get(SCANNED))
     for picture in bpy.data.images:
-        if picture.size[0] > LARGEST or picture.size[1] > LARGEST:
+        if picture not in scanned and max(picture.size) > LARGEST:
             shrink = LARGEST / max(picture.size)
             picture.scale(round(picture.size[0] * shrink), round(picture.size[1] * shrink))
     bpy.ops.export_scene.gltf(
