@@ -84,6 +84,11 @@
     aspect-ratio: 1;
     border-radius: var(--r-card);
     background: var(--raised);
+    cursor: grab;
+    touch-action: pan-y; /* a sideways drag turns it; up and down still scrolls */
+  }
+  .turntable img:active {
+    cursor: grabbing;
   }
   @media (min-width: 48rem) {
     .editor {
