@@ -208,9 +208,9 @@ async def make_scan(name: str, request: Request, title: str = Query(min_length=1
 
 @api.get("/api/figures/{name}/{file}")
 def figure_file(name: str, file: str):
-    """The picture a figure was made from, without its background, and the figure seen from each side."""
+    """The picture a figure was made from, without its background, and the light copy of its model the app shows."""
     storyboard.check_name(name)
-    if file != "picture.png" and file not in figures.turnaround(name):
+    if file not in ("picture.png", "view.glb") or not (figures.folder_of(name) / file).is_file():
         return JSONResponse({"error": "That file isn't there."}, 404)
     return FileResponse(figures.folder_of(name) / file)
 

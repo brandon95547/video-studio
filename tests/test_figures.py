@@ -22,8 +22,7 @@ def kept(tmp_path, monkeypatch):
     folder = tmp_path / NAME
     folder.mkdir()
     (folder / "figure.glb").write_bytes(b"glTF")
-    for side in range(8):
-        (folder / f"turn-{side}.webp").write_bytes(b"x")
+    (folder / "view.glb").write_bytes(b"glTF")
     file = LIBRARY / "characters" / f"{NAME}.json"
     file.write_text(json.dumps({"name": "Otter", "about": "Made from a picture", "figure": True}))
     yield folder
@@ -95,9 +94,9 @@ def test_deleting_the_character_deletes_the_picture_too(kept):
     assert NAME not in library.everything("characters")
 
 
-def test_the_app_can_see_the_turnaround_and_nothing_else(kept):
+def test_the_app_can_see_the_web_model_and_nothing_else(kept):
     with TestClient(main.api) as app:
-        assert app.get(f"/api/figures/{NAME}/turn-3.webp").status_code == 200
+        assert app.get(f"/api/figures/{NAME}/view.glb").status_code == 200
         assert app.get(f"/api/figures/{NAME}/figure.glb").status_code == 404
         assert app.get(f"/api/figures/{NAME}/..%2Fsecrets").status_code == 404
 

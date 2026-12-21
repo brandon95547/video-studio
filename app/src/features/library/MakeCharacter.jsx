@@ -5,7 +5,7 @@ import { useJob } from '../../shared/useJob.js';
 import { Dialog } from '../../shared/ui/Dialog.jsx';
 import { Button, Field, FileButton } from '../../shared/ui/controls.jsx';
 import { Progress } from '../../shared/ui/Progress.jsx';
-import Turntable from './Turntable.jsx';
+import ModelView from './ModelView.jsx';
 
 // What a character can be made from, and what the dialog says about each.
 const SOURCES = {
@@ -126,7 +126,7 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
     <Dialog title={from.title} onClose={close}>
       {made ? (
         <>
-          <Turntable name={made.key} title={made.character.name} />
+          <ModelView name={made.key} title={made.character.name} />
           <p className="hint">{from.made}</p>
           <div className="dialog-actions">
             <Button onClick={again}>{from.again}</Button>

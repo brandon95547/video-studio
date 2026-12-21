@@ -29,7 +29,7 @@ STAGES = {
     "paint": ("Painting it", 20.0),
     "front": ("Painting the front from your picture", 8.0),
     "save": ("Saving", 2.0),
-    "turnaround": ("Turning it around to show you", 25.0),
+    "web": ("Getting it ready to view", 10.0),
 }
 
 
@@ -76,10 +76,10 @@ def _shape(name, progress, stop):
         raise RuntimeError("Stable Fast 3D made no figure.")
 
 
-def _turnaround(name, stop):
-    """Blender measures the figure and draws it from eight sides."""
+def web_model(folder, stop):
+    """Blender saves a light copy of the character's model, for the app to show in 3D."""
     command = [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1"]
-    command += ["--python", str(CODE / "blender" / "figure_look.py"), "--", str(folder_of(name))]
+    command += ["--python", str(CODE / "blender" / "web_model.py"), "--", str(folder)]
     stages.run(command, stop, "Blender")
 
 
@@ -89,15 +89,10 @@ def make(name, report, stop):
         raise StoryboardError("Making characters from a picture isn't set up. Run bin/setup-pictures.")
     with stages.Progress(report, STAGES, TIMINGS) as progress:
         _shape(name, progress, stop)
-        progress.enter("turnaround")
-        _turnaround(name, stop)
+        progress.enter("web")
+        web_model(folder_of(name), stop)
         progress.finish()
 
 
 def forget(name):
     shutil.rmtree(folder_of(name), ignore_errors=True)
-
-
-def turnaround(name):
-    """The pictures of the figure from each side, in order."""
-    return sorted(p.name for p in folder_of(name).glob("turn-*.webp"))

@@ -95,21 +95,42 @@
     align-items: center;
     gap: var(--s2);
   }
-  .turntable {
+  .model-view {
     display: grid;
     gap: var(--s2);
   }
-  .turntable img {
+  .model-box {
+    position: relative;
     width: 100%;
-    height: auto;
     aspect-ratio: 1;
     border-radius: var(--r-card);
     background: var(--raised);
+    overflow: hidden;
     cursor: grab;
-    touch-action: pan-y; /* a sideways drag turns it; up and down still scrolls */
+    touch-action: none; /* every drag and pinch turns, zooms or moves the model */
   }
-  .turntable img:active {
+  .model-box:active {
     cursor: grabbing;
+  }
+  .model-box canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .model-note {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--s3);
+    text-align: center;
+    color: var(--fg-muted);
+  }
+  .model-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
   }
   @media (min-width: 48rem) {
     .editor {

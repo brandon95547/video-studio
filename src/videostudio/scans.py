@@ -2,9 +2,9 @@
 
 rembg cuts the person out of each frame (in the picture tool's Python, from bin/setup-pictures), and Apple's
 Object Capture builds the head (tools/scanner, built by bin/setup-scanner). Blender closes the hood's hidden
-back, fits the head on a body made by MPFB, and shows the character from each side. All of it runs on this Mac.
-The video and frames are thrown away once the head is made; the character stays in library/figures, out of git:
-it is of a real person.
+back, fits the head on a body made by MPFB, and saves a light copy for the app to show in 3D. All of it runs on
+this Mac. The video and frames are thrown away once the head is made; the character stays in library/figures, out
+of git: it is of a real person.
 """
 
 import shutil
@@ -33,7 +33,7 @@ STAGES = {
     "cut": ("Cutting you out of each frame", 10.0),
     "scan": ("Scanning your head", 45.0),
     "body": ("Putting your head on a body", 15.0),
-    "turnaround": ("Turning it around to show you", 30.0),
+    "web": ("Getting it ready to view", 15.0),
 }
 
 
@@ -106,8 +106,8 @@ def make(name, report, stop):
             stop,
             "Blender",
         )
-        progress.enter("turnaround")
-        stages.run([*blender, CODE / "figure_look.py", "--", folder], stop, "Blender")
+        progress.enter("web")
+        figures.web_model(folder, stop)
         progress.finish()
 
 

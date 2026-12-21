@@ -8,7 +8,7 @@ import { Confirm } from '../../shared/ui/Dialog.jsx';
 import CharacterForm from './CharacterForm.jsx';
 import SceneForm from './SceneForm.jsx';
 import { SIZES, surprise } from './options.js';
-import Turntable from './Turntable.jsx';
+const ModelView = lazy(() => import('./ModelView.jsx')); // three.js: only for a character with its own model
 import './library.css';
 
 const MakeCharacter = lazy(() => import('./MakeCharacter.jsx')); // only when asked for
@@ -63,7 +63,9 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
     <div className="editor">
       {figure ? (
         <div className="seen">
-          <Turntable name={name} title={title(name, value)} />
+          <Suspense fallback={<div className="model-box" />}>
+            <ModelView name={name} title={title(name, value)} />
+          </Suspense>
         </div>
       ) : kind === 'characters' ? (
         <div className="seen">
