@@ -7,11 +7,39 @@ import { Button, Field, FileButton } from '../../shared/ui/controls.jsx';
 import { Progress } from '../../shared/ui/Progress.jsx';
 import Turntable from './Turntable.jsx';
 
+// What a character can be made from, and what the dialog says about each.
+const SOURCES = {
+  picture: {
+    title: 'A character from a picture',
+    label: 'Picture',
+    accept: 'image/png,image/jpeg,image/webp',
+    choose: 'Choose a picture',
+    route: 'figures',
+    fallback: 'from-a-picture',
+    tip: 'Works best with one whole figure, seen from the front, arms a little away from the body. It takes about 2 minutes, on this Mac.',
+    made: 'Built from one side, so its back is a guess. It can stand and dance in a shot; its page can let it try every move.',
+    again: 'Try another picture',
+  },
+  video: {
+    title: 'You, from a video',
+    label: 'Video',
+    accept: 'video/quicktime,video/mp4',
+    choose: 'Choose a video',
+    route: 'scans',
+    fallback: 'from-a-video',
+    tip: 'Film your head close up for about 15 seconds, turning slowly all the way round, in soft, even light. It takes about 2 minutes, on this Mac.',
+    made: 'Your head is scanned and put on a body with a skeleton, so it walks, punches and waves like a person.',
+    again: 'Try another video',
+  },
+};
+
 /**
- * Makes a character from a picture: choose one, watch it being made, then turn it around and keep it or try another.
- * taken: the characters' names so far. onMade(key, character) hears the one kept; onClose ends.
+ * Makes a character from a picture or a video: choose one, watch it being made, then turn it around and keep it
+ * or try another. source: 'picture' or 'video'. taken: the characters' names so far. onMade(key, character)
+ * hears the one kept; onClose ends.
  */
-export default function FromPicture({ taken, onMade, onClose }) {
+export default function MakeCharacter({ source, taken, onMade, onClose }) {
+  const from = SOURCES[source];
   const [title, setTitle] = useState('');
   const [file, setFile] = useState(null);
   const [job, setJob] = useState(null);
@@ -36,9 +64,11 @@ export default function FromPicture({ taken, onMade, onClose }) {
 
   const start = async () => {
     setError('');
-    const key = freeName(title, taken, 'from-a-picture');
+    const key = freeName(title, taken, from.fallback);
     try {
-      setJob(await api(`/figures/${key}?title=${encodeURIComponent(title.trim())}`, { method: 'POST', body: file }));
+      setJob(
+        await api(`/${from.route}/${key}?title=${encodeURIComponent(title.trim())}`, { method: 'POST', body: file }),
+      );
     } catch (e) {
       setError(e.message);
     }
@@ -59,16 +89,13 @@ export default function FromPicture({ taken, onMade, onClose }) {
   };
 
   return (
-    <Dialog title="A character from a picture" onClose={close}>
+    <Dialog title={from.title} onClose={close}>
       {made ? (
         <>
           <Turntable name={made.key} title={made.character.name} />
-          <p className="hint">
-            Built from one side, so its back is a guess. It can stand and dance in a shot; its page can let it try every
-            move.
-          </p>
+          <p className="hint">{from.made}</p>
           <div className="dialog-actions">
-            <Button onClick={again}>Try another picture</Button>
+            <Button onClick={again}>{from.again}</Button>
             <Button kind="primary" onClick={close}>
               Keep it
             </Button>
@@ -84,17 +111,14 @@ export default function FromPicture({ taken, onMade, onClose }) {
             )}
           </Field>
           <div className="field">
-            <span className="label">Picture</span>
+            <span className="label">{from.label}</span>
             <div className="choose">
-              <FileButton accept="image/png,image/jpeg,image/webp" onFile={setFile}>
-                {file ? 'Choose another' : 'Choose a picture'}
+              <FileButton accept={from.accept} onFile={setFile}>
+                {file ? 'Choose another' : from.choose}
               </FileButton>
               {file && <span className="muted">{file.name}</span>}
             </div>
-            <p className="hint">
-              Works best with one whole figure, seen from the front, arms a little away from the body. It takes about 2
-              minutes, on this Mac.
-            </p>
+            <p className="hint">{from.tip}</p>
           </div>
           {error && <p className="notice bad">{error}</p>}
           <div className="dialog-actions">

@@ -26,6 +26,10 @@
   Python under `cache/stable-fast-3d` (`bin/setup-pictures`), never the studio's. A figure stands and dances; with
   `skeleton` on, `blender/figure_rig.py` guesses joints so it can try moves. Pictures stay in `library/figures`, out of
   git. Look at a new figure from all sides and in a drawn style before saying it works.
+- **Rigged characters** (`"rigged": true`) have a model of their own, `library/figures/<name>/character.blend`, with
+  the MPFB skeleton's bone names, and are drawn by `blender/person.py` in every style. One made from a video
+  (`scans.py`) is a scanned head on an MPFB body; the cut-out runs in the picture tool's Python, the scan in
+  `cache/scanner/scan` (`bin/setup-scanner`). Look at one punching, in two styles, before saying it works.
 - **New movement is a performance.** Any source (a face, a sound, later a body) writes the channels in
   `performance.py`, so it works on every character.
 - **`storyboard.py`, `performance.py` and `paths.py` run inside Blender too:** standard library only.

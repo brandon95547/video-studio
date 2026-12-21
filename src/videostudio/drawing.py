@@ -36,6 +36,11 @@ def spec(kind, name):
             raise StoryboardError(f"{data['name']}'s figure isn't on this computer. Make it again from a picture.")
         # The stamp changes when the figure is made again, so the shots that show it are drawn again.
         data |= {"figurePath": str(file), "figureStamp": f"{file.stat().st_size}-{int(file.stat().st_mtime)}"}
+    if kind == "characters" and data.get("rigged"):
+        file = FIGURES / name / "character.blend"
+        if not file.is_file():
+            raise StoryboardError(f"{data['name']}'s model isn't on this computer. Make it again from a video.")
+        data |= {"modelPath": str(file), "modelStamp": f"{file.stat().st_size}-{int(file.stat().st_mtime)}"}
     return data
 
 
@@ -87,16 +92,22 @@ def fingerprint(*parts):
     return digest(parts, [file.read_text() for file in code])
 
 
+def _plain(character):
+    """Made in the library's own form, not from a picture or a video."""
+    return not character.get("figure") and not character.get("rigged")
+
+
 def run(size, fps, quality, shots, on_frame=None, stop=None):
     """Draws shots. Each is a shot_job with the folder to draw into and the frames to draw."""
     scale, samples = QUALITY[quality]
     for shot in shots:
-        if shot["style"].get("people"):
-            models = people.ready([m["character"] for m in shot["cast"] if not m["character"].get("figure")])
-            models = iter(models)
-            models = [None if m["character"].get("figure") else next(models) for m in shot["cast"]]
-            members = [m | {"model": model} for m, model in zip(shot["cast"], models, strict=True)]
-            shot["cast"] = members
+        # A rigged character is drawn from its own file in every style; in the Realistic style, MPFB makes
+        # the rest of the cast as people.
+        made = [m["character"] for m in shot["cast"] if shot["style"].get("people") and _plain(m["character"])]
+        models = iter(people.ready(made) if made else [])
+        for member in shot["cast"]:
+            character = member["character"]
+            member["model"] = character.get("modelPath") or (next(models) if character in made else None)
     job = {"size": size, "fps": fps, "scale": scale, "samples": samples, "shots": shots}
     with tempfile.TemporaryDirectory() as scratch:
         file = Path(scratch) / "job.json"

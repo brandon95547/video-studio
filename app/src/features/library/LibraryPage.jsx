@@ -11,7 +11,7 @@ import { SIZES, surprise } from './options.js';
 import Turntable from './Turntable.jsx';
 import './library.css';
 
-const FromPicture = lazy(() => import('./FromPicture.jsx')); // only when asked for
+const MakeCharacter = lazy(() => import('./MakeCharacter.jsx')); // only when asked for
 
 const KINDS = {
   characters: { title: 'Characters', one: 'character', Form: CharacterForm },
@@ -57,7 +57,7 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
   const { value, change } = draft;
   const [look, setLook] = useState('3d');
   const alt = value.about ?? title(name, value);
-  const figure = kind === 'characters' && value.figure;
+  const figure = kind === 'characters' && (value.figure || value.rigged); // its own model, seen turning
   const [, heightLabel, low, high] = SIZES.find(([key]) => key === 'height');
   return (
     <div className="editor">
@@ -101,20 +101,24 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
               show={(v) => `${Math.round(v * 100)}%`}
               onChange={(next) => change((c) => ({ ...c, height: next }))}
             />
-            <Choices
-              label="In a shot"
-              value={value.skeleton ? 'moves' : 'still'}
-              options={[
-                ['still', 'Stands and dances'],
-                ['moves', 'Tries every move'],
-              ]}
-              onChange={(next) => change((c) => ({ ...c, skeleton: next === 'moves' }))}
-            />
-            <p className="hint">
-              {value.skeleton
-                ? 'A skeleton is guessed inside it, so it can walk, jump and wave. It bends roughly, and its back is a guess.'
-                : 'Made from a picture, it moves as one piece. It looks its best this way.'}
-            </p>
+            {value.figure && (
+              <>
+                <Choices
+                  label="In a shot"
+                  value={value.skeleton ? 'moves' : 'still'}
+                  options={[
+                    ['still', 'Stands and dances'],
+                    ['moves', 'Tries every move'],
+                  ]}
+                  onChange={(next) => change((c) => ({ ...c, skeleton: next === 'moves' }))}
+                />
+                <p className="hint">
+                  {value.skeleton
+                    ? 'A skeleton is guessed inside it, so it can walk, jump and wave. It bends roughly, and its back is a guess.'
+                    : 'Made from a picture, it moves as one piece. It looks its best this way.'}
+                </p>
+              </>
+            )}
           </>
         ) : (
           <Form value={value} change={change} />
@@ -133,7 +137,7 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
 export default function LibraryPage({ kind, name, library, setLibrary }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
-  const [picturing, setPicturing] = useState(false);
+  const [making, setMaking] = useState(null); // what a character is being made from: picture or video
   const { title: heading, one } = KINDS[kind];
   const items = library[kind];
   const names = Object.keys(items);
@@ -180,7 +184,12 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
       <div className="page-head">
         <h1>{heading}</h1>
         <div className="page-actions">
-          {kind === 'characters' && <Button onClick={() => setPicturing(true)}>From a picture</Button>}
+          {kind === 'characters' && (
+            <>
+              <Button onClick={() => setMaking('video')}>You, from a video</Button>
+              <Button onClick={() => setMaking('picture')}>From a picture</Button>
+            </>
+          )}
           <Button kind="primary" onClick={create}>
             New {one}
           </Button>
@@ -204,15 +213,16 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
         onDelete={() => remove(open)}
       />
       {confirm && <Confirm action={confirm} onClose={() => setConfirm(null)} />}
-      {picturing && (
+      {making && (
         <Suspense fallback={null}>
-          <FromPicture
+          <MakeCharacter
+            source={making}
             taken={names}
             onMade={(key, character) => {
               put(key, character);
               go(kind, key);
             }}
-            onClose={() => setPicturing(false)}
+            onClose={() => setMaking(null)}
           />
         </Suspense>
       )}

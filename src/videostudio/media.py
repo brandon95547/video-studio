@@ -3,6 +3,7 @@
 import json
 import math
 import subprocess
+from pathlib import Path
 
 import numpy as np
 
@@ -23,6 +24,12 @@ def _run(command, **options):
 def seconds_of(file):
     out = _run([FFPROBE, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])
     return float(out)
+
+
+def frames(video, folder, fps):
+    """A video's pictures, fps of them a second, as JPEGs in folder, upright."""
+    _run([FFMPEG, "-v", "error", "-i", video, "-vf", f"fps={fps}", "-q:v", "2", Path(folder) / "frame-%04d.jpg"])
+    return sorted(Path(folder).glob("frame-*.jpg"))
 
 
 def has_audio(file):

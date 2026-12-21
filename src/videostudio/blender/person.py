@@ -1,5 +1,8 @@
 """A lifelike person in a shot: brings in the model made by make_person.py, colors it and poses it.
 
+A rigged character (one made from a video, or a model brought in whole) is drawn the same way from its own
+file. It may lack a face's shapes, eyes or fingers; what it lacks it doesn't move.
+
 It answers to the same turns and the same face channels as a character made of shapes
 (character.py), so every action, mood and performance works on both.
 """
@@ -89,6 +92,8 @@ class Person:
 
     def face(self, frame, face):
         """Keys the face's channels at one moment."""
+        if not self.skin.data.shape_keys or "jawOpen" not in self.skin.data.shape_keys.key_blocks:
+            return  # a face it doesn't have
         keys, face = self.skin.data.shape_keys.key_blocks, face | {"rest": 1.0}
         for name, mix in FACE.items():
             keys[name].value = min(1.0, max(0.0, sum(face[c] * share for c, share in mix.items())))
@@ -96,7 +101,9 @@ class Person:
 
     def finish(self, frames):
         """Lets the teeth, lashes, brows and eyes follow the face."""
-        played = self.skin.data.shape_keys.animation_data
+        played = self.skin.data.shape_keys and self.skin.data.shape_keys.animation_data
+        if not played:
+            return
         for part in self.skeleton.children:
             if part != self.skin and part.type == "MESH" and part.data.shape_keys:
                 follows = part.data.shape_keys.animation_data_create()
@@ -120,7 +127,7 @@ def _color(parts, colors):
                 if wanted == "hair":  # hair is never as vivid as paint
                     color[:3] += 0.4 * (color[:3] @ (0.21, 0.72, 0.07) - color[:3])
                 look.node_tree.nodes["tint"].outputs[0].default_value = color
-            elif wanted == "skin":
+            elif wanted == "skin" and "skin" in colors:
                 group = next(n for n in look.node_tree.nodes if n.type == "GROUP").node_tree.nodes
                 own = np.array(shapes.undisplay(_average(group["DiffuseTexture"].image)))
                 asked = np.array(shapes.linear(colors["skin"])[:3])
@@ -165,7 +172,7 @@ def build(spec, model, at=(0, 0), turn=0.0):
         for step in part.modifiers:
             if step.type == "SUBSURF":
                 step.levels = step.render_levels = 1
-    _color(parts, spec["colors"])
+    _color(parts, spec.get("colors", {}))  # a rigged character keeps its own
     tall = rig.data.bones["head"].tail_local.z
     root.location, root.rotation_euler.z = (*at, 0), math.radians(turn)
     # A typical man comes to TALL, and everyone else is as much shorter or taller as they are.
@@ -183,7 +190,7 @@ def build(spec, model, at=(0, 0), turn=0.0):
         base[lower.name] = turns[1]  # in the person's own space; show() takes the upper arm's turn back out
         # Half of what the arm comes down by is the shoulder's, as it is on a real body.
         base[f"clavicle_{s}"] = Quaternion((0, 1, 0), math.radians(7 * sign))
-        for finger, bend in CURL.items():
+        for finger, bend in CURL.items() if f"index_01_{s}" in rig.data.bones else ():
             for joint in (1, 2, 3):
                 name = f"{finger}_0{joint}_{s}"
                 # Around the knuckles' line, worked out from the hand itself.
@@ -200,6 +207,7 @@ def build(spec, model, at=(0, 0), turn=0.0):
         for s in "lr"
         for part in ("clavicle", "upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball")
     }
+    moved &= set(rig.data.bones.keys())
     body = moves.Body(
         root,
         rig,
@@ -208,8 +216,8 @@ def build(spec, model, at=(0, 0), turn=0.0):
         {s: (feet[s], f"foot_{s}", f"thigh_{s}") for s in "lr"},
         fingers,
     )
-    eyes = next(o for o in parts if o.name.split(".")[0] == "eyes")
+    eyes = next((o for o in parts if o.name.split(".")[0] == "eyes"), None)
     bpy.context.view_layer.update()
-    if "glasses" in spec.get("extras", []):
+    if eyes and "glasses" in spec.get("extras", []):
         _glasses(root, rig, eyes)
     return Person(root, rig, skin, feet, base, tall * root.scale.x, body)

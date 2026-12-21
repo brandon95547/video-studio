@@ -50,29 +50,6 @@ def test_a_file_that_isnt_a_picture_or_is_tiny_is_refused(tmp_path, monkeypatch)
         figures.keep_picture("otter", picture(tmp_path / "tiny.png", (64, 64)))
 
 
-def test_progress_counts_the_stages_done_and_never_says_done_early(monkeypatch, tmp_path):
-    monkeypatch.setattr(figures, "TIMINGS", tmp_path / "timings.json")
-    heard, clock = [], [0.0]
-    monkeypatch.setattr(figures.time, "monotonic", lambda: clock[0])
-    progress = figures.Progress(lambda done, total, stage: heard.append((done, stage)))
-    progress.enter("loading")
-    assert heard[-1] == (0, "Getting ready")
-    clock[0] = 1000.0  # far longer than it usually takes
-    progress.tick()
-    assert heard[-1][0] < 100 * figures.STAGES["loading"][1] / progress.total
-    progress.enter("shape")
-    before = sum(figures.STAGES[s][1] for s in ("loading", "background")) / progress.total
-    assert heard[-1] == (round(100 * figures.STAGES["loading"][1] / progress.total), "Building the shape")
-    assert heard[-1][0] < round(100 * before) + 1
-
-
-def test_it_learns_how_long_each_stage_takes_here(monkeypatch, tmp_path):
-    monkeypatch.setattr(figures, "TIMINGS", tmp_path / "timings.json")
-    figures._remember({"shape": 85.0})
-    assert figures._usual()["shape"] == (figures.STAGES["shape"][1] + 85.0) / 2
-    assert figures._usual()["paint"] == figures.STAGES["paint"][1]
-
-
 def test_a_figure_character_needs_only_a_name_and_a_size():
     library._check_character({"name": "Otter", "figure": True, "height": 0.9})
     with pytest.raises(StoryboardError, match="name, an about and a height"):

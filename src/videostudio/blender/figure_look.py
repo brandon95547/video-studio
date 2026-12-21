@@ -1,8 +1,9 @@
-"""Measures a figure made from a picture and draws it from eight sides, for the app to turn.
+"""Measures a character's figure and draws it from eight sides, for the app to turn.
 
     blender -b --python figure_look.py -- FOLDER
 
-Reads FOLDER/figure.glb; writes FOLDER/turn-0.webp to turn-7.webp, 480 pixels square on a clear background.
+Reads FOLDER/character.blend (a rigged character) or FOLDER/figure.glb (one made from a picture); writes
+FOLDER/turn-0.webp to turn-7.webp, 480 pixels square on a clear background.
 """
 
 import math
@@ -19,9 +20,29 @@ from videostudio.blender.figures import load  # noqa: E402
 SIDES = 8
 
 
+def _rigged(file):
+    """A rigged character as it stands, and its size: it stands on the ground, centered."""
+    bpy.ops.wm.open_mainfile(filepath=str(file))
+    graph = bpy.context.evaluated_depsgraph_get()
+    points = []
+    for thing in bpy.data.objects:
+        if thing.type == "MESH":
+            shape = thing.evaluated_get(graph)
+            points += [shape.matrix_world @ Vector(corner) for corner in shape.bound_box]
+    low = Vector([min(p[k] for p in points) for k in range(3)])
+    high = Vector([max(p[k] for p in points) for k in range(3)])
+    for thing in bpy.data.objects:
+        if not thing.parent:
+            thing.location -= Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    return high - low
+
+
 def main(folder):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    _, size = load(folder / "figure.glb")
+    if (folder / "character.blend").is_file():
+        size = _rigged(folder / "character.blend")
+    else:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        _, size = load(folder / "figure.glb")
     now = bpy.context.scene
     now.render.engine = "BLENDER_EEVEE_NEXT"
     now.render.resolution_x = now.render.resolution_y = 480

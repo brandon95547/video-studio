@@ -1,0 +1,16 @@
+#!/bin/sh
+# Builds the scanner behind "character from a video": Apple's Object Capture, part of macOS 14.
+# The person is cut out of each frame by the picture tool's rembg, so run bin/setup-pictures too.
+# Needs Xcode's command line tools; downloads nothing.
+set -e
+cd "$(dirname "$0")/.."
+mkdir -p cache/scanner
+# Some versions of the command line tools ship a second copy of a Swift module map, which stops any build.
+# An overlay hides that copy from this build alone; nothing on the system is changed.
+header=/Library/Developer/CommandLineTools/usr/include/swift/module.modulemap
+: > cache/scanner/empty.modulemap
+printf '{"version": 0, "case-sensitive": "false", "roots": [{"type": "file", "name": "%s", "external-contents": "%s"}]}\n' \
+  "$header" "$PWD/cache/scanner/empty.modulemap" > cache/scanner/overlay.yaml
+swiftc -O -target "$(uname -m)-apple-macosx14.0" -Xcc -ivfsoverlay -Xcc cache/scanner/overlay.yaml \
+  -vfsoverlay cache/scanner/overlay.yaml tools/scanner/scan.swift -o cache/scanner/scan
+echo "The scanner is ready: cache/scanner/scan"

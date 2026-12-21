@@ -44,7 +44,7 @@ def build(job, shot):
         where = (cast["position"], cast["turn"])
         if cast["character"].get("figure"):
             made = figures.build(cast["character"], *where)
-        elif shot["style"].get("people"):
+        elif cast["character"].get("rigged") or shot["style"].get("people"):
             made = person.build(cast["character"], cast["model"], *where)
         else:
             made = character.build(looks.proportions(cast["character"], shot["style"]), *where)

@@ -34,11 +34,20 @@ def _check_figure(data):
     _number(data.get("height", 1.0), *SIZES["height"], "height")
 
 
+def _check_rigged(data):
+    """A rigged character, made from a video or brought in whole: a name and a size; its model is its own."""
+    if not set(data) <= {"name", "about", "rigged", "height"}:
+        raise StoryboardError("A rigged character has a name, an about and a height.")
+    _number(data.get("height", 1.0), *SIZES["height"], "height")
+
+
 def _check_character(data):
     if not str(data.get("name", "")).strip():
         raise StoryboardError("Give the character a name.")
     if data.get("figure"):
         return _check_figure(data)
+    if data.get("rigged"):
+        return _check_rigged(data)
     if data.get("hair") not in HAIR:
         raise StoryboardError(f"Hair must be one of {', '.join(HAIR)}.")
     if data.get("ears", "human") not in EARS:

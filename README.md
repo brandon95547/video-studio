@@ -26,6 +26,16 @@ cache/stable-fast-3d/venv/bin/huggingface-cli login
 Pictures and the figures made from them stay in `library/figures`, out of git. Stability AI's community license allows
 use by people and companies earning under $1M a year.
 
+### You, from a video (optional)
+
+Scans your head from a short video with Apple's Object Capture, part of macOS 14, and puts it on a lifelike body. It
+needs `bin/setup-pictures` first (its cut-out tool, rembg, removes the background of each frame), then Xcode's command
+line tools to build the scanner. Nothing more is downloaded:
+
+```bash
+bin/setup-scanner
+```
+
 ## Use the app
 
 Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
@@ -54,7 +64,14 @@ Older links such as `#/video/name/voice` still open the matching panel.
 picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, with a progress bar
 as it goes and a turnaround to check it before you keep it. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
 dances; its page can let it try every move, which bends it roughly since its joints are a guess. Making them needs
-the optional `bin/setup-pictures` (below).
+the optional `bin/setup-pictures` (above).
+
+**You, from a video** makes a realistic character of yourself. Film your head close up for about 15 seconds,
+turning slowly all the way round, in soft, even light, with the back of a hood lit too. In about a minute and a half
+your head is scanned and put on a body with a skeleton, so it walks, punches and waves like a person, in every style.
+The video and its frames are thrown away once the head is made. Its face doesn't move yet. A model brought in whole
+with a matching skeleton (`library/figures/<name>/character.blend`, and `"rigged": true` in its character file) is
+drawn the same way, as the Spaceman is.
 
 ## Use the command line
 
@@ -129,6 +146,8 @@ out at the end.
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
 | `src/videostudio/figures.py`, `figure_run.py`, `figure_paint.py`, `blender/figures.py`, `figure_look.py`, `figure_rig.py` | Characters from a picture: making the figure, showing it turn, putting it in shots, and the rough skeleton |
+| `src/videostudio/scans.py`, `scan_cut.py`, `blender/scan_body.py`, `tools/scanner/` | You, from a video: frames, cut-outs, the scan, and the head put on a body |
+| `src/videostudio/stages.py` | Long work in stages: its progress bar, and the programs it runs |
 | `tools/stable-fast-3d/` | The 3D tool's pinned packages, and the change that lets it build on an Intel Mac |
 | `src/videostudio/motion.py`, `blender/moves.py`, `move_clips.py` | Built-in moves: what plays when, putting it on any skeleton, and making clips from the animation packs |
 | `src/videostudio/blender/looks.py`, `paint.py` | Art styles: light and color in Blender, then ink, paint and paper on the frames |

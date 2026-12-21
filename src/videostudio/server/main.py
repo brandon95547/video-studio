@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .. import figures, library, media, produce, projects, storyboard
+from .. import figures, library, media, produce, projects, scans, storyboard
 from ..paths import APP, CACHE
 from ..storyboard import StoryboardError
 from .jobs import Jobs
@@ -177,6 +177,32 @@ async def make_figure(name: str, request: Request, title: str = Query(min_length
             raise
         library.save("characters", name, {"name": title.strip(), "about": "Made from a picture", "figure": True})
 
+    return jobs.start(f"figure:{name}", "figure", work, busy="That character is already being made.").view()
+
+
+@api.post("/api/scans/{name}")
+async def make_scan(name: str, request: Request, title: str = Query(min_length=1, max_length=60)):
+    """Makes a character from a sent video of a head turning. The character is saved once it is made."""
+    storyboard.check_name(name)
+    if name in library.everything("characters"):
+        raise StoryboardError("There is already a character with that name.")
+    if jobs.active(f"figure:{name}"):
+        raise StoryboardError("That character is already being made.")
+    if not scans.installed():
+        raise StoryboardError(
+            "Making characters from a video isn't set up. Run bin/setup-pictures, then bin/setup-scanner."
+        )
+    await _keep_upload(request, scans.keep_video, name)
+
+    def work(report, stop):
+        try:
+            scans.make(name, report, stop)
+        except BaseException:
+            scans.forget(name)
+            raise
+        library.save("characters", name, {"name": title.strip(), "about": "Made from a video", "rigged": True})
+
+    # Named as a figure's job is, so the app finds the character the same way when it is done.
     return jobs.start(f"figure:{name}", "figure", work, busy="That character is already being made.").view()
 
 
