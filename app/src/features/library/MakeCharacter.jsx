@@ -21,7 +21,7 @@ const SOURCES = {
     again: 'Try another picture',
   },
   video: {
-    title: 'You, from a video',
+    title: 'Create a cameo',
     label: 'Video',
     accept: 'video/quicktime,video/mp4',
     choose: 'Choose a video',
@@ -33,13 +33,21 @@ const SOURCES = {
   },
 };
 
+// The ways to make a character, as New character offers them: a cameo, a picture, or one designed here.
+const WAYS = [
+  ['video', 'Create a cameo', 'You, as a character: film your head turning, and it’s scanned onto a body that moves.'],
+  ['picture', 'From a picture', 'Any character from one picture, such as an illustration or a creature you found.'],
+  ['design', 'Design one', 'A character drawn in the studio’s own style: pick its shape, hair and colors.'],
+];
+
 /**
- * Makes a character from a picture or a video: choose one, watch it being made, then turn it around and keep it
- * or try another. source: 'picture' or 'video'. taken: the characters' names so far. onMade(key, character)
- * hears the one kept; onClose ends.
+ * New character: pick a way, then for a cameo or a picture, choose the file, watch it being made, and turn it
+ * around to keep it or try another. taken: the characters' names so far. onMade(key, character) hears the one
+ * kept; onDesign starts one designed in the studio; onClose ends.
  */
-export default function MakeCharacter({ source, taken, onMade, onClose }) {
-  const from = SOURCES[source];
+export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
+  const [source, setSource] = useState(null); // 'video' or 'picture', once picked
+  const from = SOURCES[source] ?? {};
   const [title, setTitle] = useState('');
   const [file, setFile] = useState(null);
   const [job, setJob] = useState(null);
@@ -88,6 +96,28 @@ export default function MakeCharacter({ source, taken, onMade, onClose }) {
     }
   };
 
+  if (!source) {
+    return (
+      <Dialog title="New character" onClose={close}>
+        <div className="ways">
+          {WAYS.map(([way, label, about]) => (
+            <button
+              key={way}
+              type="button"
+              className="way"
+              onClick={() => (way === 'design' ? (onDesign(), onClose()) : setSource(way))}
+            >
+              <span className="way-label">{label}</span>
+              <span className="hint">{about}</span>
+            </button>
+          ))}
+        </div>
+        <div className="dialog-actions">
+          <Button onClick={close}>Cancel</Button>
+        </div>
+      </Dialog>
+    );
+  }
   return (
     <Dialog title={from.title} onClose={close}>
       {made ? (

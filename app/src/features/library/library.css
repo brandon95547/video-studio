@@ -1,5 +1,26 @@
 /* The Characters and Scenes pages. */
 @layer screens {
+  .ways {
+    display: grid;
+    gap: var(--s2);
+  }
+  .way {
+    display: grid;
+    gap: var(--s1);
+    text-align: left;
+    padding: var(--s3);
+    border-radius: var(--r-card);
+    background: var(--raised);
+    color: inherit;
+    border: 1px solid transparent;
+  }
+  .way:hover,
+  .way:focus-visible {
+    border-color: var(--accent);
+  }
+  .way-label {
+    font-weight: 600;
+  }
   .shelf {
     display: flex;
     flex-wrap: wrap;

@@ -81,7 +81,7 @@ def doctor(args):
         print(f"{'ok     ' if good else 'MISSING'}  {name}")
     # Optional, and large: only needed to make characters from a picture.
     print(f"{'ok     ' if figures.installed() else 'not set'}  Characters from a picture (bin/setup-pictures)")
-    print(f"{'ok     ' if scans.installed() else 'not set'}  You, from a video (then bin/setup-scanner)")
+    print(f"{'ok     ' if scans.installed() else 'not set'}  Cameos, from a video (then bin/setup-scanner)")
     if not all(checks.values()):
         raise RuntimeError(f"Something is missing. {ROOT / 'README.md'} says how to set it up.")
 

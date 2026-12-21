@@ -137,7 +137,7 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
 export default function LibraryPage({ kind, name, library, setLibrary }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
-  const [making, setMaking] = useState(null); // what a character is being made from: picture or video
+  const [making, setMaking] = useState(false); // the New character dialog is open
   const { title: heading, one } = KINDS[kind];
   const items = library[kind];
   const names = Object.keys(items);
@@ -184,13 +184,7 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
       <div className="page-head">
         <h1>{heading}</h1>
         <div className="page-actions">
-          {kind === 'characters' && (
-            <>
-              <Button onClick={() => setMaking('video')}>You, from a video</Button>
-              <Button onClick={() => setMaking('picture')}>From a picture</Button>
-            </>
-          )}
-          <Button kind="primary" onClick={create}>
+          <Button kind="primary" onClick={kind === 'characters' ? () => setMaking(true) : create}>
             New {one}
           </Button>
         </div>
@@ -216,13 +210,13 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
       {making && (
         <Suspense fallback={null}>
           <MakeCharacter
-            source={making}
             taken={names}
+            onDesign={create}
             onMade={(key, character) => {
               put(key, character);
               go(kind, key);
             }}
-            onClose={() => setMaking(null)}
+            onClose={() => setMaking(false)}
           />
         </Suspense>
       )}
