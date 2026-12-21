@@ -52,7 +52,7 @@ Older links such as `#/video/name/voice` still open the matching panel.
 
 **Characters** and **Scenes** are designed once and used in any video. A character can also be made **from a
 picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, with a progress bar
-as it goes and a turnaround to check it before you keep it. Such a figure moves as one piece, so it stands and
+as it goes and a turnaround to check it before you keep it. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
 dances; its page can let it try every move, which bends it roughly since its joints are a guess. Making them needs
 the optional `bin/setup-pictures` (below).
 
@@ -128,7 +128,7 @@ out at the end.
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
-| `src/videostudio/figures.py`, `figure_run.py`, `blender/figures.py`, `figure_look.py`, `figure_rig.py` | Characters from a picture: making the figure, showing it turn, putting it in shots, and the rough skeleton |
+| `src/videostudio/figures.py`, `figure_run.py`, `figure_paint.py`, `blender/figures.py`, `figure_look.py`, `figure_rig.py` | Characters from a picture: making the figure, showing it turn, putting it in shots, and the rough skeleton |
 | `tools/stable-fast-3d/` | The 3D tool's pinned packages, and the change that lets it build on an Intel Mac |
 | `src/videostudio/motion.py`, `blender/moves.py`, `move_clips.py` | Built-in moves: what plays when, putting it on any skeleton, and making clips from the animation packs |
 | `src/videostudio/blender/looks.py`, `paint.py` | Art styles: light and color in Blender, then ink, paint and paper on the frames |

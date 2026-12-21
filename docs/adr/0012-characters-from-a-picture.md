@@ -21,6 +21,8 @@ point) and weights each point to its nearest bones, so it can play every built-i
 (2.2, the last for Intel Macs) away from the studio's packages. A figure that only stands is honest about what one
 picture can give; the skeleton is offered, not forced, because it bends roughly.
 
+**Update.** The tool sees the picture at 512 px and guesses every color, so a person's face came out as a smear. Its shape lines up with the picture, though, from a fixed camera, so `figure_paint.py` now paints every part of the figure that camera sees straight from the picture, kept up to 2048 px, and shifts the guessed colors of the rest to match. Faces, prints and true colors now hold from the front; the seam shows where the picture stops, under the chin and at the sides.
+
 **Limits.** The back and sides are guessed. Arms or props held against the body are fused to it. With a skeleton, a
 robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
 No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and

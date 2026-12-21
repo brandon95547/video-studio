@@ -23,7 +23,7 @@ PYTHON = TOOL / "venv" / "bin" / "python"
 MODEL = Path.home() / ".cache" / "huggingface" / "hub" / "models--stabilityai--stable-fast-3d"
 CODE = Path(__file__).resolve().parent
 TIMINGS = TOOL / "timings.json"  # how long each stage took last time, to say how long the next will
-LARGEST = 1024  # pixels on the longer side: the tool looks at 512, so more only slows the start
+LARGEST = 2048  # pixels on the longer side: the tool looks at 512, but the front is painted from the picture
 
 # Each stage as the app names it, and the seconds it usually takes on this Mac's processor.
 STAGES = {
@@ -31,6 +31,7 @@ STAGES = {
     "background": ("Removing the background", 6.0),
     "shape": ("Building the shape", 55.0),
     "paint": ("Painting it", 20.0),
+    "front": ("Painting the front from your picture", 8.0),
     "save": ("Saving", 2.0),
     "turnaround": ("Turning it around to show you", 25.0),
 }

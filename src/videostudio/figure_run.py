@@ -2,7 +2,8 @@
 
     python figure_run.py PICTURE FOLDER
 
-Writes FOLDER/figure.glb and FOLDER/picture.png (the picture without its background), and says each stage on
+Writes FOLDER/figure.glb and FOLDER/picture.png (the picture without its background). The front of the figure
+is painted from the full picture (figure_paint.py), since the tool sees it small. Says each stage on
 its own line as it starts, `stage NAME`, so the studio can show how far along it is.
 """
 
@@ -44,6 +45,11 @@ def main(picture, folder):
     model.baker.rasterize = painting
     with torch.no_grad():
         mesh, _ = model.run_image(image, bake_resolution=1024, remesh="none", vertex_count=-1)
+
+    say("front")
+    from figure_paint import paint
+
+    paint(mesh, image)
 
     say("save")
     mesh.export(folder / "figure.glb", include_normals=True)

@@ -35,10 +35,10 @@ def picture(path, size=(800, 1200)):
     return path
 
 
-def test_a_picture_is_kept_no_larger_than_the_tool_uses(tmp_path, monkeypatch):
+def test_a_picture_is_kept_no_larger_than_the_front_painting_uses(tmp_path, monkeypatch):
     monkeypatch.setattr(figures, "FIGURES", tmp_path)
     kept = figures.keep_picture("otter", picture(tmp_path / "in.jpg", (3000, 2000)))
-    assert Image.open(kept).size == (1024, 683)
+    assert Image.open(kept).size == (2048, 1365)
 
 
 def test_a_file_that_isnt_a_picture_or_is_tiny_is_refused(tmp_path, monkeypatch):
