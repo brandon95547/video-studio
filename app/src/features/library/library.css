@@ -194,6 +194,11 @@
     color: var(--fg-muted);
     pointer-events: none;
   }
+  .model-hint {
+    order: 1; /* under the tools on a phone */
+    color: var(--fg-muted);
+    font: var(--t-caption);
+  }
   .model-tools {
     display: flex;
     flex-wrap: wrap;
@@ -217,6 +222,12 @@
       position: absolute;
       inset: 0;
       aspect-ratio: auto;
+    }
+    .seen .model-hint {
+      position: absolute;
+      top: var(--s2);
+      left: var(--s3);
+      pointer-events: none;
     }
     .seen .model-tools {
       position: absolute;

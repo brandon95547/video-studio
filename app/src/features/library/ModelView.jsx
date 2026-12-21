@@ -32,7 +32,8 @@ const LOOKS = [
 ];
 
 /**
- * A character's own model in 3D: drag to turn it, scroll or pinch to zoom, right-drag or two fingers to move it.
+ * A character's own model in 3D: drag to turn it, scroll or pinch to zoom, Shift-drag, right-drag or two fingers
+ * to move it.
  * It faces front and stays still until someone moves it. The drawing in a shot is Blender's; this is for looking.
  */
 export default function ModelView({ name, title, version = 0 }) {
@@ -144,7 +145,13 @@ export default function ModelView({ name, title, version = 0 }) {
 
   return (
     <div className="model-box">
-      <div className="model-canvas" ref={box} role="img" aria-label={`${title} in 3D: drag to turn, scroll to zoom`} />
+      <div
+        className="model-canvas"
+        ref={box}
+        role="img"
+        aria-label={`${title} in 3D: drag to turn, Shift-drag to move, scroll to zoom`}
+      />
+      <p className="model-hint">Drag to turn · Shift-drag to move · scroll or pinch to zoom</p>
       {state !== 'ready' && (
         <p className="model-note">
           {state === 'failed' ? 'This character has no 3D view yet. Make it again to see it here.' : slow && 'Loading…'}
