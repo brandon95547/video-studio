@@ -21,13 +21,31 @@
   .way-label {
     font-weight: 600;
   }
+  /* The page: the list, the one open, and its settings. On a phone they stack; wider, they sit side by side
+     and fill the window under the top bar, each scrolling on its own. */
+  .library {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library-error {
+    margin: var(--s3) var(--s4) 0;
+  }
+  /* On a phone the top bar's New button is its + alone. */
+  @media (max-width: 47.99rem) {
+    .action-words {
+      display: none;
+    }
+  }
   .shelf {
     display: flex;
-    flex-wrap: wrap;
     gap: var(--s1);
+    padding: var(--s2) var(--s3);
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-subtle);
   }
   .shelf a {
     display: flex;
+    flex: none;
     align-items: center;
     height: var(--control);
     padding: 0 var(--s3);
@@ -35,6 +53,7 @@
     color: var(--fg-2);
     font: 500 14px / 1 var(--font);
     text-decoration: none;
+    white-space: nowrap;
   }
   .shelf a:hover {
     background: var(--hover);
@@ -47,13 +66,23 @@
   .editor {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--s6);
-    align-items: start;
+    min-height: 0;
   }
   .seen {
     display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
     gap: var(--s3);
     justify-items: center;
+    min-height: 0;
+    padding: var(--s3);
+  }
+  .seen > :only-child {
+    grid-row: 1 / -1;
+  }
+  .editor > .panel {
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
   }
   .portrait {
     position: relative;
@@ -61,13 +90,14 @@
     place-items: center;
     width: min(100%, 26rem);
     aspect-ratio: 4 / 5;
-    margin: 0 auto;
     overflow: hidden;
     border-radius: var(--r-card);
     background: var(--surface);
   }
   .portrait img {
     width: 100%;
+    height: 100%;
+    object-fit: contain;
     transition: opacity 0.2s;
   }
   .portrait.is-waiting img {
@@ -76,6 +106,41 @@
   .portrait > .chip {
     position: absolute;
     top: var(--s3);
+  }
+  @media (min-width: 48rem) {
+    .library {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      height: calc(100dvh - var(--appbar));
+    }
+    .library-error {
+      grid-column: 1 / -1;
+    }
+    .shelf {
+      grid-row: 1 / -1;
+      flex-direction: column;
+      overflow: hidden auto;
+      padding: var(--s3) var(--s2);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 0;
+    }
+    .editor {
+      grid-row: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+    .seen {
+      padding: var(--s4);
+    }
+    .seen .portrait {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+    }
+    .editor > .panel {
+      overflow-y: auto;
+      border-top: 0;
+      border-left: 1px solid var(--border-subtle);
+    }
   }
   .person {
     display: grid;
@@ -95,24 +160,26 @@
     align-items: center;
     gap: var(--s2);
   }
-  .model-view {
-    display: grid;
-    gap: var(--s2);
-  }
+  /* A model in 3D. On a phone its tools sit under it; wider, they lie over the bottom of it. */
   .model-box {
     position: relative;
+    display: grid;
+    gap: var(--s2);
     width: 100%;
+  }
+  .model-canvas {
+    position: relative;
     aspect-ratio: 1;
+    overflow: hidden;
     border-radius: var(--r-card);
     background: var(--raised);
-    overflow: hidden;
     cursor: grab;
     touch-action: none; /* every drag and pinch turns, zooms or moves the model */
   }
-  .model-box:active {
+  .model-canvas:active {
     cursor: grabbing;
   }
-  .model-box canvas {
+  .model-canvas canvas {
     display: block;
     width: 100%;
     height: 100%;
@@ -125,6 +192,7 @@
     padding: var(--s3);
     text-align: center;
     color: var(--fg-muted);
+    pointer-events: none;
   }
   .model-tools {
     display: flex;
@@ -132,14 +200,32 @@
     align-items: center;
     gap: var(--s2);
   }
+  .model-tools .spacer {
+    flex: 1;
+  }
+  .model-tools .field {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
   @media (min-width: 48rem) {
-    .editor {
-      grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    .seen .model-box {
+      display: block;
+      height: 100%;
     }
-    .seen,
-    .editor > .portrait {
-      position: sticky;
-      top: var(--s4);
+    .seen .model-canvas {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+    }
+    .seen .model-tools {
+      position: absolute;
+      right: var(--s2);
+      bottom: var(--s2);
+      left: var(--s2);
+      padding: var(--s1h);
+      border-radius: var(--r-ctl);
+      background: var(--scrim);
     }
   }
 }

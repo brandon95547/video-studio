@@ -17,6 +17,7 @@ export default function App() {
   const [page, name, step] = useRoute();
   const [library, setLibrary] = useState(null);
   const [error, setError] = useState('');
+  const [actions, setActions] = useState(null); // where a page puts its own buttons, in the top bar
 
   useEffect(() => {
     api('/library').then(setLibrary, (e) => setError(e.message));
@@ -40,7 +41,7 @@ export default function App() {
       <header className="appbar">
         <a className="brand" href="#/">
           <span className="brand-mark" aria-hidden="true" />
-          Video Studio
+          <span className="brand-name">Video Studio</span>
         </a>
         <nav className="nav" aria-label="Main">
           {NAV.map(([path, label]) => (
@@ -49,12 +50,21 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <span className="spacer" />
+        <div className="page-actions" ref={setActions} />
       </header>
       <main>
         {failed}
         {library && inLibrary && (
           <Suspense>
-            <LibraryPage key={page} kind={page} name={name} library={library} setLibrary={setLibrary} />
+            <LibraryPage
+              key={page}
+              kind={page}
+              name={name}
+              library={library}
+              setLibrary={setLibrary}
+              actions={actions}
+            />
           </Suspense>
         )}
         {library && !inLibrary && <HomePage library={library} />}

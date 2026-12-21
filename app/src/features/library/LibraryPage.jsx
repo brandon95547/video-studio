@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../../shared/api.js';
 import { freeName, words } from '../../shared/names.js';
 import { go } from '../../shared/route.js';
@@ -73,7 +74,9 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
           <Picture src={picture(kind, name, draft.saved, look)} alt={alt} />
         </div>
       ) : (
-        <Picture src={picture(kind, name, draft.saved)} alt={alt} />
+        <div className="seen">
+          <Picture src={picture(kind, name, draft.saved)} alt={alt} />
+        </div>
       )}
       <div className="panel">
         <div className="panel-head">
@@ -136,7 +139,9 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
   );
 }
 
-export default function LibraryPage({ kind, name, library, setLibrary }) {
+/** A library page: the list down the side, the one open in the middle, its settings at the right. actions: the
+ * top bar's place for the page's own buttons. */
+export default function LibraryPage({ kind, name, library, setLibrary, actions }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
   const [making, setMaking] = useState(false); // the New character dialog is open
@@ -182,16 +187,22 @@ export default function LibraryPage({ kind, name, library, setLibrary }) {
     });
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>{heading}</h1>
-        <div className="page-actions">
-          <Button kind="primary" onClick={kind === 'characters' ? () => setMaking(true) : create}>
-            New {one}
-          </Button>
-        </div>
-      </div>
-      {error && <p className="notice bad">{error}</p>}
+    <div className="library">
+      {actions &&
+        createPortal(
+          <Button
+            kind="primary"
+            size="small"
+            icon="plus"
+            aria-label={`New ${one}`}
+            onClick={kind === 'characters' ? () => setMaking(true) : create}
+          >
+            <span className="action-words">New {one}</span>
+          </Button>,
+          actions,
+        )}
+      <h1 className="sr-only">{heading}</h1>
+      {error && <p className="notice bad library-error">{error}</p>}
       <nav className="shelf" aria-label={heading}>
         {names.map((key) => (
           <a key={key} href={`#/${kind}/${key}`} aria-current={key === open ? 'true' : undefined}>

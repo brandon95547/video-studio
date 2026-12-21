@@ -76,9 +76,10 @@ export default function ModelView({ name, title, version = 0 }) {
         if (gone) return;
         scene.add(model);
         const size = new Box3().setFromObject(model).getSize(new Vector3());
-        const middle = new Vector3(0, size.y / 2, 0);
-        const reach = (Math.max(size.y, size.x) / 2 / Math.tan((camera.fov * Math.PI) / 360)) * 1.15;
-        const home = { at: new Vector3(0, size.y / 2, reach), target: middle };
+        // Aimed a little below its middle, so it stands clear of the tools laid over the bottom.
+        const middle = new Vector3(0, size.y * 0.4, 0);
+        const reach = (Math.max(size.y, size.x) / 2 / Math.tan((camera.fov * Math.PI) / 360)) * 1.35;
+        const home = { at: new Vector3(0, size.y * 0.45, reach), target: middle };
         controls.minDistance = size.y * 0.08;
         controls.maxDistance = reach * 3;
         view.current = { camera, controls, home, draw, scene, key, rim, size };
@@ -142,16 +143,13 @@ export default function ModelView({ name, title, version = 0 }) {
   };
 
   return (
-    <div className="model-view">
-      <div className="model-box" ref={box} role="img" aria-label={`${title} in 3D: drag to turn, scroll to zoom`}>
-        {state !== 'ready' && (
-          <p className="model-note">
-            {state === 'failed'
-              ? 'This character has no 3D view yet. Make it again to see it here.'
-              : slow && 'Loading…'}
-          </p>
-        )}
-      </div>
+    <div className="model-box">
+      <div className="model-canvas" ref={box} role="img" aria-label={`${title} in 3D: drag to turn, scroll to zoom`} />
+      {state !== 'ready' && (
+        <p className="model-note">
+          {state === 'failed' ? 'This character has no 3D view yet. Make it again to see it here.' : slow && 'Loading…'}
+        </p>
+      )}
       <div className="model-tools">
         <Button
           size="small"
@@ -168,11 +166,11 @@ export default function ModelView({ name, title, version = 0 }) {
           onClick={() => zoom(1 / ZOOM)}
         />
         <Button size="small" disabled={state !== 'ready'} onClick={front}>
-          Front view
+          Front
         </Button>
-        <span className="hint">Drag to turn · scroll to zoom · right-drag to move</span>
+        <span className="spacer" />
+        <Choices label="Light" value={look} options={LOOKS} onChange={setLook} />
       </div>
-      <Choices label="Light" value={look} options={LOOKS} onChange={setLook} />
     </div>
   );
 }
