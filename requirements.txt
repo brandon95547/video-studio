@@ -5,6 +5,7 @@ numpy<2
 opencv-contrib-python
 pillow
 pocketsphinx
+scipy
 fastapi
 uvicorn
 pytest

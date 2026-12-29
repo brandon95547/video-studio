@@ -1,4 +1,4 @@
-"""Painting a figure's front from its picture. Needs only numpy and Pillow, so it runs in the studio's Python."""
+"""Painting a figure's front from its picture. Needs only numpy, scipy and Pillow, so it runs in the studio's Python."""
 
 import numpy as np
 from PIL import Image
@@ -23,8 +23,7 @@ class Mesh:
 
     def __init__(self):
         self.vertices = np.array([[-0.3, -0.3, 0], [0.3, -0.3, 0], [0.3, 0.3, 0], [-0.3, 0.3, 0]], float)
-        self.faces = np.array([[0, 1, 2], [0, 2, 3]])
-        self.vertex_normals = np.tile([0.0, 0.0, -1.0], (4, 1))
+        self.faces = np.array([[0, 2, 1], [0, 3, 2]])
         material = type("Material", (), {"baseColorTexture": Image.new("RGB", (64, 64), (128, 128, 128))})()
         self.visual = type(
             "Visual", (), {"uv": np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float), "material": material}

@@ -4,12 +4,15 @@
     python figure_run.py --fetch          downloads the models, for bin/setup-pictures: a figure is made offline
 
 Writes FOLDER/figure.glb and FOLDER/picture.png (the picture without its background). The front of the figure
-is painted from the full picture (figure_paint.py), since the tool sees it small. Says each stage on
-its own line as it starts, `stage NAME`, so the studio can show how far along it is.
+is painted from the full picture (figure_paint.py), since the tool sees it small, and the back and sides from the
+front's colors (figure_hidden.py). Says each stage on its own line as it starts, `stage NAME`, so the studio can
+show how far along it is.
 """
 
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def say(stage):
@@ -34,6 +37,8 @@ def main(picture, folder):
     from PIL import Image
     from sf3d.utils import remove_background, resize_foreground
 
+    from videostudio.figure_paint import paint
+
     torch.set_num_threads(max(1, (torch.get_num_threads() * 3) // 4))  # leaves room for the rest of the Mac
     model, cutter = load()
     model.to("cpu").eval()
@@ -56,8 +61,6 @@ def main(picture, folder):
         mesh, _ = model.run_image(image, bake_resolution=1024, remesh="none", vertex_count=-1)
 
     say("front")
-    from figure_paint import paint
-
     paint(mesh, image)
 
     say("save")

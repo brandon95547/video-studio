@@ -28,7 +28,7 @@ STAGES = {
     "background": ("Removing the background", 6.0, "build"),
     "shape": ("Building the shape", 55.0, "build"),
     "paint": ("Painting it", 20.0, "build"),
-    "front": ("Painting the front from your picture", 8.0, "build"),
+    "front": ("Painting it from your picture", 15.0, "build"),
     "save": ("Saving", 2.0, "finish"),
     "web": ("Getting it ready to view", 10.0, "finish"),
 }

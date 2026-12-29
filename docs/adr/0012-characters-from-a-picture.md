@@ -43,7 +43,16 @@ tells a page that has just loaded what is being made. Only Cancel stops it. Thes
 (`GIVING_WAY` in `stages.py`), so the app and the rest of the Mac go first. One job still runs at a time: a second build
 would fight the first for the graphics chip, so a video started meanwhile waits its turn.
 
-**Limits.** The back and sides are guessed. Arms or props held against the body are fused to it. With a skeleton, a
+**Update.** The back and sides no longer keep the tool's own colors, which were a blur of everything they might be.
+`figure_hidden.py` sorts the picture into its few main colors and carries each round from where the front ends, at about
+the same height, so a scarf goes all the way round and a sweater still ends at the waist. The tool's guess and the
+neighboring spots only help choose between them. Tools that draw the unseen sides with a second model were left out:
+their licenses rule out commercial use or they need an NVIDIA card. Cutting the shape to the picture's outline, to free
+the arms, was tried and dropped: the tool already keeps to the outline, so it freed nothing and roughened the edges.
+
+**Limits.** The back is a likely one, not a true one: it has the picture's colors but no pattern, pocket or hair of its
+own, and a color that covers much of the head's edge can reach too far round. Arms or props held against the body in
+the picture are fused to it; arms with background showing beside them come out free. With a skeleton, a
 robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
 No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and
 companies earning under $1M a year.

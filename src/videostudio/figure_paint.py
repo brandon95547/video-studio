@@ -3,7 +3,7 @@
 Stable Fast 3D sees the picture at 512 px and guesses every color, so a face comes out as a smear. The shape is
 good, though, and it lines up with the picture: the tool assumes a fixed camera in front of the figure. So each
 spot of the figure that camera sees takes its color straight from the full-size picture, and the parts it can't
-see (the sides and back) keep the tool's colors, shifted to match the picture's.
+see (the sides and back) are colored from where the picture stops (figure_hidden.py).
 
     python figure_paint.py FOLDER      repaints FOLDER/figure.glb from FOLDER/picture.png, in place
 """
@@ -14,10 +14,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from videostudio import figure_hidden  # noqa: E402
+
 DISTANCE = 1.6  # Stable Fast 3D's camera: this far in front of the figure, with this field of view
 FOV = np.radians(40)
 SIZE = 2048  # the painted texture's width and height
-EDGE = 4  # picture pixels trimmed from the figure's outline, where the old background bleeds in
+EDGE = 6  # picture pixels trimmed from the figure's outline, where the old background bleeds in
+SHOWN = 0.9  # how well the camera must see a spot for its color to be carried on to the hidden parts
 
 
 def project(points, size):
@@ -65,13 +69,34 @@ def _nearest(depth_of_pixel, size):
     return near.reshape(size, size)
 
 
+def _normals(points, faces):
+    """Which way the surface faces at each point: the mean of the triangles around it, larger ones more."""
+    corners = points[faces]
+    across = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    total = np.zeros_like(points)
+    for k in range(3):
+        np.add.at(total, faces[:, k], across)
+    return total / (np.linalg.norm(total, axis=1, keepdims=True) + 1e-12)
+
+
+def _seen(where, facing, near, alpha):
+    """How well the camera sees each spot of the figure, 0 to 1, and where it falls on the picture."""
+    size = near.shape[0]
+    spot, far = project(where, size)
+    px = np.clip(spot[:, 0].astype(int), 0, size - 1)
+    py = np.clip(spot[:, 1].astype(int), 0, size - 1)
+    toward = -facing[:, 2]  # how squarely it faces the camera, which looks along +z
+    return np.clip((toward - 0.25) / 0.35, 0, 1) * (far <= near[py, px] + 0.01 * far) * alpha[py, px], spot
+
+
 def paint(mesh, picture):
     """Returns the figure with its front painted from the picture (RGBA, background removed)."""
     rgba = np.asarray(picture.convert("RGBA"), dtype=np.float32) / 255
     size = rgba.shape[0]
     alpha = np.asarray(picture.getchannel("A").filter(ImageFilter.MinFilter(2 * EDGE + 1)), dtype=np.float32) / 255
     verts, faces = np.asarray(mesh.vertices), np.asarray(mesh.faces)
-    normals = np.asarray(mesh.vertex_normals)
+    points, joined_faces, joined = figure_hidden.weld(verts, faces)
+    normals = _normals(points, joined_faces)[joined]
 
     # What the camera sees: a depth map of the figure, drawn at the picture's size.
     screen, depth = project(verts, size)
@@ -88,19 +113,26 @@ def paint(mesh, picture):
     facing = (normals[faces[tri]] * w[..., None]).sum(1)
     facing /= np.linalg.norm(facing, axis=1, keepdims=True) + 1e-9
 
-    spot, far = project(where, size)
-    px = np.clip(spot[:, 0].astype(int), 0, size - 1)
-    py = np.clip(spot[:, 1].astype(int), 0, size - 1)
-    toward = -facing[:, 2]  # how squarely it faces the camera, which looks along +z
-    seen = far <= near[py, px] + 0.01 * far
-    weight = np.clip((toward - 0.25) / 0.35, 0, 1) * seen * alpha[py, px]
-
+    weight, spot = _seen(where, facing, near, alpha)
     photo = _sample(rgba[..., :3], spot)
     sure = weight > 0.9
     if sure.sum() > 100:  # the tool's colors are pale: shift them all to the picture's, judged where both agree
         mine, theirs = texture[rows[sure], cols[sure]], photo[sure]
         gain = np.clip(theirs.std(0) / (mine.std(0) + 1e-6), 0.8, 1.25)  # more would sharpen the tool's noise
         texture = np.clip((texture - mine.mean(0)) * gain + theirs.mean(0), 0, 1)
+
+    shown, at = _seen(points, _normals(points, joined_faces), near, alpha)
+    if (shown > SHOWN).sum() > 100 and (shown <= SHOWN).any():
+        inner = uv[faces] * 0.8 + uv[faces].mean(1, keepdims=True) * 0.2  # a triangle's own corner may be off its paint
+        guess, count = np.zeros_like(points), np.bincount(joined_faces.ravel(), minlength=len(points))
+        np.add.at(guess, joined_faces.ravel(), _sample(texture, inner.reshape(-1, 2)))
+        guess /= np.maximum(count, 1)[:, None]
+        chances, colors = figure_hidden.carry_round(
+            points, joined_faces, shown > SHOWN, _sample(rgba[..., :3], at), guess
+        )
+        hidden = weight < 1
+        corners = joined_faces[tri[hidden]]
+        texture[rows[hidden], cols[hidden]] = figure_hidden.blend(chances, colors, corners, w[hidden])
 
     texture[rows, cols] = texture[rows, cols] * (1 - weight[:, None]) + photo * weight[:, None]
     painted = Image.fromarray((texture * 255 + 0.5).astype(np.uint8))
