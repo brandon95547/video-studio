@@ -20,6 +20,7 @@ MODEL = Path.home() / ".cache" / "huggingface" / "hub" / "models--stabilityai--s
 CODE = Path(__file__).resolve().parent
 TIMINGS = TOOL / "timings.json"  # how long each stage took last time, to say how long the next will
 LARGEST = 2048  # pixels on the longer side: the tool looks at 512, but the front is painted from the picture
+SMALLEST = 128  # pixels on the shorter side
 
 # Each stage as the app names it, the seconds it usually takes on this Mac's processor, and its step of the whole.
 STAGES = {
@@ -51,10 +52,10 @@ def keep_picture(name, file):
         with Image.open(file) as image:
             image.load()
             picture = image.convert("RGBA")
-    except (UnidentifiedImageError, OSError) as error:
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as error:
         raise StoryboardError("That file can't be read as a picture. Try a PNG, JPEG or WebP.") from error
-    if min(picture.size) < 128:
-        raise StoryboardError("That picture is too small. Use one at least 512 pixels across.")
+    if min(picture.size) < SMALLEST:
+        raise StoryboardError(f"That picture is too small. It needs at least {SMALLEST} pixels each way.")
     picture.thumbnail((LARGEST, LARGEST))
     folder = folder_of(name)
     folder.mkdir(parents=True, exist_ok=True)

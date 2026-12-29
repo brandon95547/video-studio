@@ -49,6 +49,14 @@ def test_a_file_that_isnt_a_picture_or_is_tiny_is_refused(tmp_path, monkeypatch)
         figures.keep_picture("otter", picture(tmp_path / "tiny.png", (64, 64)))
 
 
+def test_a_picture_file_over_the_limit_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "MAX_PICTURE", 1000)
+    monkeypatch.setattr(figures, "installed", lambda: True)
+    with TestClient(main.api) as app:
+        answer = app.post("/api/figures/too-big?title=Big", content=b"0" * 2000)
+    assert answer.status_code == 400 and "over" in answer.json()["error"]
+
+
 def test_a_figure_character_needs_only_a_name_and_a_size():
     library._check_character({"name": "Otter", "figure": True, "height": 0.9})
     with pytest.raises(StoryboardError, match="name, an about and a height"):

@@ -5,6 +5,7 @@ import { Dialog } from '../../shared/ui/Dialog.jsx';
 import { Button, Field, FileButton } from '../../shared/ui/controls.jsx';
 import { Progress } from '../../shared/ui/Progress.jsx';
 import ModelView from './ModelView.jsx';
+import { ACCEPT, checkPicture } from './checkPicture.js';
 import { STEPS } from './making.js';
 import { useMaking } from './useMaking.js';
 
@@ -13,7 +14,8 @@ const SOURCES = {
   picture: {
     title: 'A character from a picture',
     label: 'Picture',
-    accept: 'image/png,image/jpeg,image/webp',
+    accept: ACCEPT,
+    check: checkPicture,
     what: 'picture',
     choose: 'Choose a picture',
     route: 'figures',
@@ -57,6 +59,7 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
   const from = SOURCES[source] ?? {};
   const [title, setTitle] = useState('');
   const [file, setFile] = useState(null);
+  const [checked, setChecked] = useState(null); // what was found about a chosen file
   const [made, setMade] = useState(null); // { key, character }
   const [error, setError] = useState(''); // the made one couldn't be thrown away
   const { now, problem, start, cancel, clear } = useMaking(from.what, async (key) => {
@@ -68,10 +71,13 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
     const key = freeName(title, taken, from.fallback);
     start(`/${from.route}/${key}?title=${encodeURIComponent(title.trim())}`, file);
   };
-  const choose = (chosen) => {
+  const choose = async (chosen) => {
     clear();
     setFile(chosen);
+    if (from.check) setChecked({ file: chosen, ...(await from.check(chosen)) });
   };
+  // Only what was found about the file now chosen counts: null while it is being looked at.
+  const found = !from.check ? { warnings: [] } : checked?.file === file ? checked : null;
   const close = () => {
     if (now) cancel().catch(() => {}); // closing stops it
     if (made) onMade(made.key, made.character); // and keeps what was made
@@ -172,6 +178,16 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
             </div>
             <p className="hint">{from.tip}</p>
           </div>
+          {found?.problem && (
+            <p className="notice bad" role="alert">
+              {found.problem}
+            </p>
+          )}
+          {found?.warnings.length > 0 && (
+            <p className="notice" role="status">
+              {found.warnings.join(' ')}
+            </p>
+          )}
           {problem && (
             <p className="notice bad" role="alert">
               {problem.text}
@@ -179,8 +195,8 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
           )}
           <div className="dialog-actions">
             <Button onClick={close}>Cancel</Button>
-            <Button kind="primary" disabled={!file || !title.trim()} onClick={make}>
-              Make it
+            <Button kind="primary" disabled={!file || !title.trim() || !found || !!found.problem} onClick={make}>
+              {found?.warnings.length ? 'Make it anyway' : 'Make it'}
             </Button>
           </div>
         </>

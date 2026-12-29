@@ -28,6 +28,7 @@ from .jobs import Jobs
 
 PORT = int(os.environ.get("PORT", 5210))
 MAX_UPLOAD = int(os.environ.get("MAX_UPLOAD_MB", 1000)) * 1_000_000
+MAX_PICTURE = int(os.environ.get("MAX_PICTURE_MB", 25)) * 1_000_000
 MEDIA = {"audio": "audio", "out": "out", "stills": "build/stills"}
 log = logging.getLogger("videostudio")
 jobs = Jobs()
@@ -174,7 +175,7 @@ async def make_figure(name: str, request: Request, title: str = Query(min_length
         raise StoryboardError("That character is already being made.")
     if not figures.installed():
         raise StoryboardError("Making characters from a picture isn't set up. Run bin/setup-pictures.")
-    await _keep_upload(request, figures.keep_picture, name)
+    await _keep_upload(request, figures.keep_picture, name, limit=MAX_PICTURE)
 
     def work(report, stop):
         try:
@@ -291,15 +292,15 @@ def shot_text(name: str, shot: str):
     return Response(out.getvalue(), media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 
-async def _keep_upload(request, keep, *about):
+async def _keep_upload(request, keep, *about, limit=MAX_UPLOAD):
     """Takes in a sent file, and hands it to the code that keeps it: keep(*about, file)."""
     with tempfile.TemporaryDirectory() as scratch:
         file, size = Path(scratch) / "recording", 0
         with file.open("wb") as out:
             async for chunk in request.stream():
                 size += len(chunk)
-                if size > MAX_UPLOAD:
-                    raise StoryboardError(f"That file is over {MAX_UPLOAD // 1_000_000} MB.")
+                if size > limit:
+                    raise StoryboardError(f"That file is over {limit // 1_000_000} MB.")
                 out.write(chunk)
         try:
             return await run_in_threadpool(keep, *about, file)
