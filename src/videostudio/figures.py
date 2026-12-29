@@ -21,15 +21,15 @@ CODE = Path(__file__).resolve().parent
 TIMINGS = TOOL / "timings.json"  # how long each stage took last time, to say how long the next will
 LARGEST = 2048  # pixels on the longer side: the tool looks at 512, but the front is painted from the picture
 
-# Each stage as the app names it, and the seconds it usually takes on this Mac's processor.
+# Each stage as the app names it, the seconds it usually takes on this Mac's processor, and its step of the whole.
 STAGES = {
-    "loading": ("Getting ready", 25.0),
-    "background": ("Removing the background", 6.0),
-    "shape": ("Building the shape", 55.0),
-    "paint": ("Painting it", 20.0),
-    "front": ("Painting the front from your picture", 8.0),
-    "save": ("Saving", 2.0),
-    "web": ("Getting it ready to view", 10.0),
+    "loading": ("Getting ready", 25.0, "build"),
+    "background": ("Removing the background", 6.0, "build"),
+    "shape": ("Building the shape", 55.0, "build"),
+    "paint": ("Painting it", 20.0, "build"),
+    "front": ("Painting the front from your picture", 8.0, "build"),
+    "save": ("Saving", 2.0, "finish"),
+    "web": ("Getting it ready to view", 10.0, "finish"),
 }
 
 

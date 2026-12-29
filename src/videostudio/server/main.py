@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.requests import ClientDisconnect
 
 from .. import figures, library, media, produce, projects, scans, storyboard
 from ..paths import APP, CACHE
@@ -55,6 +56,12 @@ async def only_our_own_page(request: Request, call_next):
 @api.exception_handler(ValueError)
 async def mistake(_, error):
     return JSONResponse({"error": str(error)}, 400)
+
+
+@api.exception_handler(ClientDisconnect)
+async def gone(*_):
+    """The person canceled while a file was being sent: nobody is left to answer."""
+    return Response(status_code=499)
 
 
 @api.exception_handler(Exception)
@@ -177,7 +184,13 @@ async def make_figure(name: str, request: Request, title: str = Query(min_length
             raise
         library.save("characters", name, {"name": title.strip(), "about": "Made from a picture", "figure": True})
 
-    return jobs.start(f"figure:{name}", "figure", work, busy="That character is already being made.").view()
+    return jobs.start(
+        f"figure:{name}",
+        "figure",
+        work,
+        busy="That character is already being made.",
+        dropped=lambda: figures.forget(name),
+    ).view()
 
 
 @api.post("/api/scans/{name}")
@@ -203,7 +216,13 @@ async def make_scan(name: str, request: Request, title: str = Query(min_length=1
         library.save("characters", name, {"name": title.strip(), "about": "Made from a video", "rigged": True})
 
     # Named as a figure's job is, so the app finds the character the same way when it is done.
-    return jobs.start(f"figure:{name}", "figure", work, busy="That character is already being made.").view()
+    return jobs.start(
+        f"figure:{name}",
+        "figure",
+        work,
+        busy="That character is already being made.",
+        dropped=lambda: scans.forget(name),
+    ).view()
 
 
 @api.get("/api/figures/{name}/{file}")
@@ -357,7 +376,7 @@ def read_job(job_id: str):
 
 @api.delete("/api/jobs/{job_id}")
 def stop_job(job_id: str):
-    _job(job_id).stop.set()
+    jobs.stop(_job(job_id))
     return {}
 
 

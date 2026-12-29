@@ -29,11 +29,11 @@ BODY = {
     "person": {"body": "man", "features": "european", "age": "middle", "hair": "none", "outfit": "sweater"},
 }
 STAGES = {
-    "frames": ("Pulling the frames from your video", 10.0),
-    "cut": ("Cutting you out of each frame", 10.0),
-    "scan": ("Scanning your head", 45.0),
-    "body": ("Putting your head on a body", 15.0),
-    "web": ("Getting it ready to view", 15.0),
+    "frames": ("Pulling the frames from your video", 10.0, "build"),
+    "cut": ("Cutting you out of each frame", 10.0, "build"),
+    "scan": ("Scanning your head", 45.0, "build"),
+    "body": ("Putting your head on a body", 15.0, "build"),
+    "web": ("Getting it ready to view", 15.0, "finish"),
 }
 
 

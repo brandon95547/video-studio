@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { api } from '../../shared/api.js';
 import { freeName } from '../../shared/names.js';
-import { useJob } from '../../shared/useJob.js';
 import { Dialog } from '../../shared/ui/Dialog.jsx';
 import { Button, Field, FileButton } from '../../shared/ui/controls.jsx';
 import { Progress } from '../../shared/ui/Progress.jsx';
 import ModelView from './ModelView.jsx';
+import { STEPS } from './making.js';
+import { useMaking } from './useMaking.js';
 
 // What a character can be made from, and what the dialog says about each.
 const SOURCES = {
@@ -13,6 +14,7 @@ const SOURCES = {
     title: 'A character from a picture',
     label: 'Picture',
     accept: 'image/png,image/jpeg,image/webp',
+    what: 'picture',
     choose: 'Choose a picture',
     route: 'figures',
     fallback: 'from-a-picture',
@@ -24,6 +26,7 @@ const SOURCES = {
     title: 'Create an avatar',
     label: 'Video',
     accept: 'video/quicktime,video/mp4',
+    what: 'video',
     choose: 'Choose a video',
     route: 'scans',
     fallback: 'from-a-video',
@@ -54,43 +57,28 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
   const from = SOURCES[source] ?? {};
   const [title, setTitle] = useState('');
   const [file, setFile] = useState(null);
-  const [job, setJob] = useState(null);
   const [made, setMade] = useState(null); // { key, character }
-  const [error, setError] = useState('');
-
-  useJob(job?.id, {
-    update: setJob,
-    end: async (now) => {
-      setJob(null);
-      if (now.state === 'failed') setError(now.error);
-      if (now.state !== 'done') return;
-      const { characters } = await api('/library');
-      const key = now.project.replace(/^figure:/, '');
-      setMade({ key, character: characters[key] });
-    },
-    fail: (e) => {
-      setJob(null);
-      setError(e.message);
-    },
+  const [error, setError] = useState(''); // the made one couldn't be thrown away
+  const { now, problem, start, cancel, clear } = useMaking(from.what, async (key) => {
+    const { characters } = await api('/library');
+    setMade({ key, character: characters[key] });
   });
 
-  const start = async () => {
-    setError('');
+  const make = () => {
     const key = freeName(title, taken, from.fallback);
-    try {
-      setJob(
-        await api(`/${from.route}/${key}?title=${encodeURIComponent(title.trim())}`, { method: 'POST', body: file }),
-      );
-    } catch (e) {
-      setError(e.message);
-    }
+    start(`/${from.route}/${key}?title=${encodeURIComponent(title.trim())}`, file);
+  };
+  const choose = (chosen) => {
+    clear();
+    setFile(chosen);
   };
   const close = () => {
-    if (job) api(`/jobs/${job.id}`, { method: 'DELETE' }).catch(() => {}); // closing stops it
+    if (now) cancel().catch(() => {}); // closing stops it
     if (made) onMade(made.key, made.character); // and keeps what was made
     onClose();
   };
   const again = async () => {
+    setError('');
     try {
       await api(`/library/characters/${made.key}`, { method: 'DELETE' });
       setMade(null);
@@ -135,8 +123,38 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
             </Button>
           </div>
         </>
-      ) : job ? (
-        <Progress job={job} what="the character" waiting="Waiting for other work to finish…" stop="Cancel" />
+      ) : now ? (
+        <>
+          <Progress
+            job={now}
+            what="the character"
+            waiting="Waiting for other work to finish"
+            steps={STEPS}
+            stop="Cancel"
+            stopping="Canceling…"
+            onStop={cancel}
+          />
+          <p className="hint">Closing this box cancels it.</p>
+        </>
+      ) : problem?.again ? (
+        <>
+          <div className="notice bad" role="alert">
+            <strong>The character couldn’t be made</strong>
+            <p>{problem.text}</p>
+          </div>
+          <p className="hint">
+            If it stops again, try another {from.what}. The studio’s own window says what went wrong.
+          </p>
+          <div className="dialog-actions">
+            <Button onClick={close}>Close</Button>
+            <FileButton accept={from.accept} onFile={choose}>
+              {from.again}
+            </FileButton>
+            <Button kind="primary" autoFocus onClick={make}>
+              Try again
+            </Button>
+          </div>
+        </>
       ) : (
         <>
           <Field label="Name">
@@ -147,23 +165,27 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
           <div className="field">
             <span className="label">{from.label}</span>
             <div className="choose">
-              <FileButton accept={from.accept} onFile={setFile}>
+              <FileButton accept={from.accept} onFile={choose}>
                 {file ? 'Choose another' : from.choose}
               </FileButton>
               {file && <span className="muted">{file.name}</span>}
             </div>
             <p className="hint">{from.tip}</p>
           </div>
-          {error && <p className="notice bad">{error}</p>}
+          {problem && (
+            <p className="notice bad" role="alert">
+              {problem.text}
+            </p>
+          )}
           <div className="dialog-actions">
             <Button onClick={close}>Cancel</Button>
-            <Button kind="primary" disabled={!file || !title.trim()} onClick={start}>
+            <Button kind="primary" disabled={!file || !title.trim()} onClick={make}>
               Make it
             </Button>
           </div>
         </>
       )}
-      {(job || made) && error && <p className="notice bad">{error}</p>}
+      {made && error && <p className="notice bad">{error}</p>}
     </Dialog>
   );
 }

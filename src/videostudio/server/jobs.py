@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
@@ -21,15 +22,20 @@ class Job:
     done: int = 0
     total: int = 0
     stage: str | None = None  # what it is doing now, in words, when the work says
+    step: str | None = None  # the part of the whole that stage belongs to, when the work has parts
+    left: float | None = None  # seconds to go, when the work can tell
+    late: bool = False  # this stage is taking longer than it usually does
     started: float | None = None
     error: str | None = None
+    again: bool = False  # it failed for no fault of the person's, so the same try may work
+    dropped: Callable[[], None] | None = field(default=None, repr=False)  # clears up if it is stopped before its turn
     stop: threading.Event = field(default_factory=threading.Event, repr=False)
 
     def view(self):
-        left = None
-        if self.state == "running" and self.done >= 5:
+        left = self.left
+        if left is None and self.state == "running" and self.done >= 5:
             left = (time.monotonic() - self.started) / self.done * (self.total - self.done)
-        keys = ("id", "project", "quality", "state", "done", "total", "stage", "error")
+        keys = ("id", "project", "quality", "state", "done", "total", "stage", "step", "late", "error", "again")
         return {key: getattr(self, key) for key in keys} | {"secondsLeft": left}
 
 
@@ -47,27 +53,29 @@ class Jobs:
     def get(self, job_id):
         return self._jobs.get(job_id)
 
-    def start(self, project, quality, work, busy="This video is already being made."):
-        """Runs work(report, stop) when its turn comes. A project has one job at a time.
+    def start(self, project, quality, work, busy="This video is already being made.", dropped=None):
+        """Runs work(report, stop) when its turn comes. A project has one job at a time. dropped() is called
+        instead if the job is stopped while it waits.
 
         One job runs at a time, whatever it makes: each takes all the processor it can get.
         """
         with self._lock:
             if self.active(project):
                 raise ValueError(busy)
-            job = Job(project, quality)
+            job = Job(project, quality, dropped=dropped)
             self._jobs[job.id] = job
         self._pool.submit(self._run, job, work)
         return job
 
     def _run(self, job, work):
-        if job.stop.is_set():
-            job.state = "stopped"
-            return
-        job.state, job.started = "running", time.monotonic()
+        with self._lock:
+            if job.state == "stopped":
+                return
+            job.state, job.started = "running", time.monotonic()
 
-        def report(done, total, stage=None):
+        def report(done, total, stage=None, *, step=None, left=None, late=False):
             job.done, job.total, job.stage = done, total, stage
+            job.step, job.left, job.late = step or job.step, left, late
 
         try:
             work(report, job.stop.is_set)
@@ -78,8 +86,19 @@ class Jobs:
             job.state, job.error = "failed", str(error)
         except Exception:
             log.exception("making %s failed", job.project)
+            job.again = True
             job.state, job.error = "failed", f"The {job.quality} couldn't be made. The studio's window has the details."
 
-    def stop_all(self):
-        for job in self._jobs.values():
+    def stop(self, job):
+        """Stops a job: one that is waiting at once, one that is running as soon as its work hears."""
+        with self._lock:
             job.stop.set()
+            waiting = job.state == "waiting"
+            if waiting:
+                job.state = "stopped"
+        if waiting and job.dropped:
+            job.dropped()
+
+    def stop_all(self):
+        for job in list(self._jobs.values()):
+            self.stop(job)

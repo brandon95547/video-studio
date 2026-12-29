@@ -23,6 +23,12 @@ picture can give; the skeleton is offered, not forced, because it bends roughly.
 
 **Update.** The tool sees the picture at 512 px and guesses every color, so a person's face came out as a smear. Its shape lines up with the picture, though, from a fixed camera, so `figure_paint.py` now paints every part of the figure that camera sees straight from the picture, kept up to 2048 px, and shifts the guessed colors of the rest to match. Faces, prints and true colors now hold from the front; the seam shows where the picture stops, under the chin and at the sides.
 
+**Update.** Making one shows three steps: uploading, building the model, finishing up. Sending the file is the app's own
+step and the first 5% of the bar; each stage in `STAGES` names the step it belongs to. The time left comes from the same
+stage times as the percent, and the app says so when a stage runs well past its usual time. Cancel stops a silent
+program within a second, or a waiting one at once, and clears the kept picture. A job that failed through no fault of
+the picture is marked `again`, and the app then offers to try the same picture again; other refusals go back to the form.
+
 **Limits.** The back and sides are guessed. Arms or props held against the body are fused to it. With a skeleton, a
 robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
 No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and

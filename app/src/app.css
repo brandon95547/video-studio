@@ -432,6 +432,53 @@
     height: 6px;
     accent-color: var(--accent);
   }
+  .progress-words {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s1) var(--s3);
+    width: 100%;
+  }
+  .progress-numbers {
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .steps {
+    display: grid;
+    gap: var(--s2);
+    margin: 0 0 var(--s2);
+    padding: 0;
+    list-style: none;
+    color: var(--fg-2);
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .steps [aria-current] {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .step-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font: 500 13px / 1 var(--font);
+  }
+  .steps [aria-current] .step-mark {
+    border-color: var(--accent);
+    background: var(--accent-subtle);
+  }
+  .steps .is-done .step-mark {
+    border-color: transparent;
+    background: var(--success-subtle);
+    color: var(--success);
+  }
   .empty {
     display: grid;
     justify-items: center;

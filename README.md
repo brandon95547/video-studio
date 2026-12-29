@@ -62,8 +62,8 @@ computer. Keep its window open while you work. (It also needs Node 22.12 or late
 Older links such as `#/video/name/voice` still open the matching panel.
 
 **Characters** and **Scenes** are designed once and used in any video. A character can also be made **from a
-picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, with a progress bar
-as it goes and a turnaround to check it before you keep it. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
+picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, showing each
+step and the time left as it goes, and a turnaround to check it before you keep it. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
 dances; its page can let it try every move, which bends it roughly since its joints are a guess. Making them needs
 the optional `bin/setup-pictures` (above).
 

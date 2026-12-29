@@ -24,6 +24,13 @@ export function duration(seconds) {
   return minutes < 10 && whole % 60 ? `${minutes} min ${whole % 60} s` : `${Math.round(whole / 60)} min`;
 }
 
+/** How long a job still needs, in steps of 5 s so it doesn't flicker. Nothing until it can tell. */
+export function timeLeft({ secondsLeft, late }) {
+  if (late) return 'taking longer than usual';
+  if (secondsLeft === null) return '';
+  return secondsLeft <= 5 ? 'almost done' : `about ${duration(Math.ceil(secondsLeft / 5) * 5)} left`;
+}
+
 /** Seconds on a clock face: 0:08, 1:05. */
 export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
