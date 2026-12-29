@@ -5,6 +5,8 @@ export function Dialog({ title, onClose, children }) {
   const box = useRef(null);
   useEffect(() => {
     box.current.showModal();
+    // The browser focuses the first control. autoFocus runs before the dialog shows, so it can't name another.
+    box.current.querySelector('[data-first-focus]')?.focus();
   }, []);
   return (
     <dialog ref={box} className="dialog" onClose={onClose} aria-label={title}>

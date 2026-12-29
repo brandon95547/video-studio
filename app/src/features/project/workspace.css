@@ -9,9 +9,10 @@
     min-height: 100dvh;
   }
 
-  /* Top bar: on a phone it takes two rows, with the shape on the second */
+  /* Top bar: below a laptop's width it takes two rows, with the shape on the second */
   .workspace > .appbar {
     flex-wrap: wrap;
+    min-width: 0; /* a long title gives way before the bar outgrows the window */
     height: auto;
     min-height: var(--appbar);
     padding-block: var(--s2);
@@ -915,6 +916,11 @@
 
   /* A wide screen: rail, center and inspector side by side, filling the window. */
   @media (min-width: 48rem) {
+    .timeline-bar .drag-hint {
+      display: inline;
+    }
+  }
+  @media (min-width: 64rem) {
     .workspace > .appbar {
       flex-wrap: nowrap;
       height: var(--appbar);
@@ -927,11 +933,6 @@
     .appbar .shape + .sep {
       display: block;
     }
-    .timeline-bar .drag-hint {
-      display: inline;
-    }
-  }
-  @media (min-width: 64rem) {
     .workspace {
       height: 100dvh;
       overflow: hidden;

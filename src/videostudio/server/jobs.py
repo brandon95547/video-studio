@@ -17,6 +17,7 @@ log = logging.getLogger("videostudio")
 class Job:
     project: str
     quality: str
+    title: str | None = None  # what the person calls the thing being made
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     state: str = "waiting"  # waiting, running, done, failed or stopped
     done: int = 0
@@ -35,7 +36,8 @@ class Job:
         left = self.left
         if left is None and self.state == "running" and self.done >= 5:
             left = (time.monotonic() - self.started) / self.done * (self.total - self.done)
-        keys = ("id", "project", "quality", "state", "done", "total", "stage", "step", "late", "error", "again")
+        keys = ("id", "project", "quality", "title", "state", "done", "total")
+        keys += ("stage", "step", "late", "error", "again")
         return {key: getattr(self, key) for key in keys} | {"secondsLeft": left}
 
 
@@ -45,15 +47,20 @@ class Jobs:
         self._jobs = {}
         self._lock = threading.Lock()
 
+    def _going(self):
+        return (job for job in list(self._jobs.values()) if job.state in ("waiting", "running"))
+
     def active(self, project):
-        return next(
-            (j for j in self._jobs.values() if j.project == project and j.state in ("waiting", "running")), None
-        )
+        return next((job for job in self._going() if job.project == project), None)
+
+    def first(self, *qualities):
+        """The first job still going that makes one of these, such as a figure."""
+        return next((job for job in self._going() if job.quality in qualities), None)
 
     def get(self, job_id):
         return self._jobs.get(job_id)
 
-    def start(self, project, quality, work, busy="This video is already being made.", dropped=None):
+    def start(self, project, quality, work, busy="This video is already being made.", dropped=None, title=None):
         """Runs work(report, stop) when its turn comes. A project has one job at a time. dropped() is called
         instead if the job is stopped while it waits.
 
@@ -62,7 +69,7 @@ class Jobs:
         with self._lock:
             if self.active(project):
                 raise ValueError(busy)
-            job = Job(project, quality, dropped=dropped)
+            job = Job(project, quality, title=title, dropped=dropped)
             self._jobs[job.id] = job
         self._pool.submit(self._run, job, work)
         return job

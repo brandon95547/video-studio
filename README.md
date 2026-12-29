@@ -63,7 +63,8 @@ Older links such as `#/video/name/voice` still open the matching panel.
 
 **Characters** and **Scenes** are designed once and used in any video. A character can also be made **from a
 picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, showing each
-step and the time left as it goes, and a turnaround to check it before you keep it. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
+step and the time left as it goes, and a turnaround to check it before you keep it. You can close it and work on
+anything else meanwhile: the top bar shows how far it is and opens it again. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
 dances; its page can let it try every move, which bends it roughly since its joints are a guess. It bends best when
 its arms are clear of its body in the picture. It can be used in any shot and any style. Making them needs
 the optional `bin/setup-pictures` (above).

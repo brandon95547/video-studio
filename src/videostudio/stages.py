@@ -7,6 +7,7 @@ import time
 
 from .drawing import Stopped
 
+GIVING_WAY = ["/usr/bin/nice", "-n", "10"]  # the Mac, and the app, go first when the processor is busy
 LATE = 1.5  # times its usual length a stage may take before the app says it is slower than usual
 
 
@@ -67,9 +68,12 @@ class Progress:
 
 
 def run(command, stop, what, on_line=None, **options):
-    """Runs a program until it ends, or until stop() says to. A failure names what stopped, with its last lines."""
+    """Runs a program behind everything else on the Mac, until it ends or until stop() says to. A failure names
+    what stopped, with its last lines."""
     lines, over = [], threading.Event()
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options) as tool:
+    with subprocess.Popen(
+        [*GIVING_WAY, *command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options
+    ) as tool:
 
         def watch():  # apart from the reading below: a program can work for a minute without a word
             while not over.wait(0.2):

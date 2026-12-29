@@ -1,5 +1,7 @@
 """Long work in stages: the progress it reports, and what it learns about how long each stage takes."""
 
+import os
+import sys
 import time
 
 import pytest
@@ -68,3 +70,10 @@ def test_a_silent_program_stops_soon_after_it_is_told_to():
     with pytest.raises(Stopped):
         stages.run(["sleep", "30"], lambda: time.monotonic() - began > 0.3, "The sleeper")
     assert time.monotonic() - began < 5
+
+
+def test_a_program_gives_way_to_the_rest_of_the_mac():
+    here = os.getpriority(os.PRIO_PROCESS, 0)
+    ask = "import os; print(os.getpriority(os.PRIO_PROCESS, 0))"
+    lines = stages.run([sys.executable, "-c", ask], lambda: False, "Python")
+    assert int(lines[0]) == min(here + 10, 20)

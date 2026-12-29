@@ -7,7 +7,7 @@ import { Progress } from '../../shared/ui/Progress.jsx';
 import ModelView from './ModelView.jsx';
 import { ACCEPT, checkPicture } from './checkPicture.js';
 import { STEPS } from './making.js';
-import { useMaking } from './useMaking.js';
+import './library.css';
 
 // What a character can be made from, and what the dialog says about each.
 const SOURCES = {
@@ -51,25 +51,26 @@ const WAYS = [
 
 /**
  * New character: pick a way, then for an avatar or a picture, choose the file, watch it being made, and turn it
- * around to keep it or try another. taken: the characters' names so far. onMade(key, character) hears the one
- * kept; onDesign starts one designed in the studio; onClose ends.
+ * around to keep it or try another. Closing the box while it is made leaves it going.
+ * making: the one being made (useMaking). fresh: start at the ways, not at that one. taken: the characters' names
+ * so far. onKeep(key) hears the one kept, onDrop(key) one thrown away; onDesign starts one designed in the studio;
+ * onClose ends.
  */
-export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
-  const [source, setSource] = useState(null); // 'video' or 'picture', once picked
+export default function MakeCharacter({ making, fresh, taken, onKeep, onDrop, onDesign, onClose }) {
+  const { run, now, made, problem, start, cancel, clear } = making;
+  const last = fresh ? null : run;
+  const [source, setSource] = useState(last?.what ?? null); // 'video' or 'picture', once picked
   const from = SOURCES[source] ?? {};
-  const [title, setTitle] = useState('');
-  const [file, setFile] = useState(null);
-  const [checked, setChecked] = useState(null); // what was found about a chosen file
-  const [made, setMade] = useState(null); // { key, character }
+  const [title, setTitle] = useState(last?.title ?? '');
+  const [file, setFile] = useState(last?.file ?? null);
+  // What was found about a chosen file. One that was sent before had passed.
+  const [checked, setChecked] = useState(last?.file ? { file: last.file, warnings: [] } : null);
   const [error, setError] = useState(''); // the made one couldn't be thrown away
-  const { now, problem, start, cancel, clear } = useMaking(from.what, async (key) => {
-    const { characters } = await api('/library');
-    setMade({ key, character: characters[key] });
-  });
 
   const make = () => {
     const key = freeName(title, taken, from.fallback);
-    start(`/${from.route}/${key}?title=${encodeURIComponent(title.trim())}`, file);
+    const called = title.trim();
+    start(`/${from.route}/${key}?title=${encodeURIComponent(called)}`, { what: from.what, title: called, file });
   };
   const choose = async (chosen) => {
     clear();
@@ -79,15 +80,16 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
   // Only what was found about the file now chosen counts: null while it is being looked at.
   const found = !from.check ? { warnings: [] } : checked?.file === file ? checked : null;
   const close = () => {
-    if (now) cancel().catch(() => {}); // closing stops it
-    if (made) onMade(made.key, made.character); // and keeps what was made
+    if (made) onKeep(made.key); // closing keeps what was made
+    if (!now) clear(); // how it ended has been seen
     onClose();
   };
   const again = async () => {
     setError('');
     try {
       await api(`/library/characters/${made.key}`, { method: 'DELETE' });
-      setMade(null);
+      onDrop(made.key);
+      clear();
       setFile(null);
     } catch (e) {
       setError(e.message);
@@ -103,6 +105,7 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
               key={way}
               type="button"
               className="way"
+              disabled={Boolean(now) && way !== 'design'}
               onClick={() => (way === 'design' ? (onDesign(), onClose()) : setSource(way))}
             >
               <span className="way-label">{label}</span>
@@ -110,6 +113,9 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
             </button>
           ))}
         </div>
+        {now && (
+          <p className="hint">{run.title} is being made now. Another can be made from a picture or a video after it.</p>
+        )}
         <div className="dialog-actions">
           <Button onClick={close}>Cancel</Button>
         </div>
@@ -140,7 +146,12 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
             stopping="Canceling…"
             onStop={cancel}
           />
-          <p className="hint">Closing this box cancels it.</p>
+          <p className="hint">You can keep working while it’s made. The top bar shows how far it is.</p>
+          <div className="dialog-actions">
+            <Button kind="primary" autoFocus data-first-focus onClick={close}>
+              Keep working
+            </Button>
+          </div>
         </>
       ) : problem?.again ? (
         <>
@@ -156,9 +167,11 @@ export default function MakeCharacter({ taken, onMade, onDesign, onClose }) {
             <FileButton accept={from.accept} onFile={choose}>
               {from.again}
             </FileButton>
-            <Button kind="primary" autoFocus onClick={make}>
-              Try again
-            </Button>
+            {file && (
+              <Button kind="primary" autoFocus onClick={make}>
+                Try again
+              </Button>
+            )}
           </div>
         </>
       ) : (

@@ -12,8 +12,6 @@ import { SIZES, surprise } from './options.js';
 const ModelView = lazy(() => import('./ModelView.jsx')); // three.js: only for a character with its own model
 import './library.css';
 
-const MakeCharacter = lazy(() => import('./MakeCharacter.jsx')); // only when asked for
-
 const KINDS = {
   characters: { title: 'Characters', one: 'character', Form: CharacterForm },
   scenes: { title: 'Scenes', one: 'scene', Form: SceneForm },
@@ -140,11 +138,10 @@ function Editor({ kind, name, item, onSaved, onCopy, onDelete }) {
 }
 
 /** A library page: the list down the side, the one open in the middle, its settings at the right. actions: the
- * top bar's place for the page's own buttons. */
-export default function LibraryPage({ kind, name, library, setLibrary, actions }) {
+ * top bar's place for the page's own buttons. onNew(design) opens New character, where design() makes one here. */
+export default function LibraryPage({ kind, name, library, setLibrary, actions, onNew }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
-  const [making, setMaking] = useState(false); // the New character dialog is open
   const { title: heading, one } = KINDS[kind];
   const items = library[kind];
   const names = Object.keys(items);
@@ -195,7 +192,7 @@ export default function LibraryPage({ kind, name, library, setLibrary, actions }
             size="small"
             icon="plus"
             aria-label={`New ${one}`}
-            onClick={kind === 'characters' ? () => setMaking(true) : create}
+            onClick={kind === 'characters' ? () => onNew(create) : create}
           >
             <span className="action-words">New {one}</span>
           </Button>,
@@ -220,19 +217,6 @@ export default function LibraryPage({ kind, name, library, setLibrary, actions }
         onDelete={() => remove(open)}
       />
       {confirm && <Confirm action={confirm} onClose={() => setConfirm(null)} />}
-      {making && (
-        <Suspense fallback={null}>
-          <MakeCharacter
-            taken={names}
-            onDesign={create}
-            onMade={(key, character) => {
-              put(key, character);
-              go(kind, key);
-            }}
-            onClose={() => setMaking(false)}
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

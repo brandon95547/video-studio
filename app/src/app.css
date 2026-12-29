@@ -540,11 +540,16 @@
     z-index: 60; /* its menus open over the panels */
     display: flex;
     align-items: center;
-    gap: var(--s3);
+    gap: var(--s2);
     height: var(--appbar);
     padding: 0 var(--s4) 0 var(--s3);
     border-bottom: 1px solid var(--border-subtle);
     background: var(--surface);
+  }
+  @media (min-width: 40rem) {
+    .appbar {
+      gap: var(--s3);
+    }
   }
   .appbar .spacer {
     flex: 1;
@@ -590,6 +595,29 @@
     border-bottom: 4.5px solid transparent;
     border-left: 7px solid var(--on-accent);
   }
+  /* The character being made: on a phone, only how far it is */
+  .making-name {
+    display: none;
+    overflow: hidden;
+    max-width: 16ch;
+    text-overflow: ellipsis;
+  }
+  .making-word {
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  /* On a phone it takes the brand's place, which leads where Videos does, and its word needs no icon. */
+  @media (max-width: 29.99rem) {
+    .appbar:has(.making-word) .brand,
+    .btn:has(.making-word) .icon {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .making-name {
+      display: block;
+    }
+  }
   .nav {
     display: flex;
     gap: var(--s1);
@@ -598,11 +626,16 @@
     display: flex;
     align-items: center;
     height: var(--control);
-    padding: 0 var(--s3);
+    padding: 0 var(--s2);
     border-radius: var(--r-ctl);
     color: var(--fg-2);
     font: 500 14px / 1 var(--font);
     text-decoration: none;
+  }
+  @media (min-width: 40rem) {
+    .nav a {
+      padding: 0 var(--s3);
+    }
   }
   .nav a:hover {
     background: var(--hover);

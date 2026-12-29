@@ -1,4 +1,6 @@
 import io
+import threading
+import time
 import wave
 
 import numpy as np
@@ -142,3 +144,30 @@ def test_the_app_is_told_each_move_and_whether_it_goes_somewhere(app):
         "travel": True,
     }
     assert moves["jump"]["travel"] is None
+
+
+def test_the_app_stays_free_while_a_character_is_made(app, monkeypatch):
+    began, go = threading.Event(), threading.Event()
+
+    def make(name, report, stop):
+        report(40, 100, "Building the shape", step="build", left=60.0)
+        began.set()
+        go.wait(5)
+        raise drawing.Stopped("Stopped.")  # nothing is saved in the library
+
+    monkeypatch.setattr(main.figures, "installed", lambda: True)
+    monkeypatch.setattr(main.figures, "keep_picture", lambda name, file: None)
+    monkeypatch.setattr(main.figures, "forget", lambda name: None)
+    monkeypatch.setattr(main.figures, "make", make)
+    assert app.get("/api/figures").json() == {"job": None}
+    sent = app.post("/api/figures/otter-in-tests?title=Otter", content=b"a picture").json()
+    assert began.wait(5)
+    now = app.get("/api/figures").json()["job"]
+    assert (now["id"], now["title"], now["done"]) == (sent["id"], "Otter", 40)
+    assert app.get("/api/library").status_code == 200  # everything else still answers
+    go.set()
+    for _ in range(200):
+        if app.get("/api/figures").json()["job"] is None:
+            return
+        time.sleep(0.01)
+    raise AssertionError("it never ended")

@@ -36,6 +36,13 @@ A shot with a figure is framed as the drawn characters are, even in the realisti
 head. The outlines' part colors are drawn as a second view layer: asked for in the picture's own layer, they left gaps
 between the small triangles of a figure.
 
+**Update.** A build no longer holds the person or the app. It was already a job in its own process, but its dialog had
+to stay open, closing it cancelled the build, and a reload lost track of it. Now the app's shell follows the build: the
+dialog can be closed, the top bar of every page shows how far it is and opens the dialog again, and `GET /api/figures`
+tells a page that has just loaded what is being made. Only Cancel stops it. These programs run at a lower priority
+(`GIVING_WAY` in `stages.py`), so the app and the rest of the Mac go first. One job still runs at a time: a second build
+would fight the first for the graphics chip, so a video started meanwhile waits its turn.
+
 **Limits.** The back and sides are guessed. Arms or props held against the body are fused to it. With a skeleton, a
 robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
 No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and

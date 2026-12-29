@@ -1,35 +1,56 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, send } from '../../shared/api.js';
 import { useJob } from '../../shared/useJob.js';
-import { buildingJob, sendingJob, stopped } from './making.js';
+import { buildingJob, followed, sendingJob, stopped } from './making.js';
 
 const drop = (id) => api(`/jobs/${id}`, { method: 'DELETE' });
 
 /**
- * Sends a picture or a video to the studio and follows the character being made from it.
- * what: 'picture' or 'video', for the words. onDone(key) hears the character's name once it is made.
+ * The one character being made from a picture or a video. It lives with the app, not with a page or a dialog, so
+ * the making goes on wherever the person is, and is found again after a reload.
+ * onDone(key) hears the character's name once it is made, and answers with the character.
  *
- * now: how far it is, or null. problem: { text, again }, where again says the same try may work.
+ * run: what is being made: { what: 'picture' or 'video', title, file }, with no file after a reload.
+ * now: how far it is, or null. made: { key, character } once it is done. problem: { text, again }, where again
+ * says the same try may work. clear() puts away how the last one ended.
  */
-export function useMaking(what, onDone) {
+export function useMaking(onDone) {
+  const [run, setRun] = useState(null);
   const [part, setPart] = useState(null); // how much of the file has gone, while it goes
   const [job, setJob] = useState(null);
+  const [made, setMade] = useState(null);
   const [problem, setProblem] = useState(null);
   const sending = useRef(null);
+
+  useEffect(() => {
+    let over = false;
+    api('/figures').then(
+      ({ job: going }) => {
+        if (over || !going || sending.current) return;
+        setRun(followed(going));
+        setJob(going);
+      },
+      () => {}, // the page's own first question already says that the studio isn't answering
+    );
+    return () => {
+      over = true;
+    };
+  }, []);
 
   useJob(job?.id, {
     update: setJob,
     end: async (last) => {
+      if (last.state === 'done') {
+        const key = last.project.replace(/^figure:/, '');
+        try {
+          setMade({ key, character: await onDone(key) });
+        } catch (e) {
+          setProblem({ text: e.message, again: false });
+        }
+      } else if (last.state === 'failed') {
+        setProblem({ text: last.again ? stopped(last.step, run.what, run.file) : last.error, again: last.again });
+      }
       setJob(null);
-      if (last.state === 'failed') {
-        setProblem({ text: last.again ? stopped(last.step, what) : last.error, again: last.again });
-      }
-      if (last.state !== 'done') return;
-      try {
-        await onDone(last.project.replace(/^figure:/, ''));
-      } catch (e) {
-        setProblem({ text: e.message, again: false });
-      }
     },
     fail: (e) => {
       setJob(null);
@@ -37,12 +58,18 @@ export function useMaking(what, onDone) {
     },
   });
 
-  const start = async (path, file) => {
-    const { signal } = (sending.current = new AbortController());
+  const clear = () => {
+    setMade(null);
     setProblem(null);
+  };
+  /** path: where the file goes. about: the run, as above. */
+  const start = async (path, about) => {
+    const { signal } = (sending.current = new AbortController());
+    clear();
+    setRun(about);
     setPart(0);
     try {
-      const begun = await send(path, file, { onPart: setPart, signal });
+      const begun = await send(path, about.file, { onPart: setPart, signal });
       if (signal.aborted) await drop(begun.id);
       else setJob(begun);
     } catch (e) {
@@ -56,6 +83,6 @@ export function useMaking(what, onDone) {
     else sending.current?.abort();
   };
 
-  const now = job ? buildingJob(job) : part === null ? null : sendingJob(part, what);
-  return { now, problem, start, cancel, clear: () => setProblem(null) };
+  const now = job ? buildingJob(job) : part === null ? null : sendingJob(part, run.what);
+  return { run, now, made, problem, start, cancel, clear };
 }

@@ -18,6 +18,10 @@
   .way:focus-visible {
     border-color: var(--accent);
   }
+  .way:disabled {
+    border-color: transparent;
+    opacity: 0.5;
+  }
   .way-label {
     font-weight: 600;
   }

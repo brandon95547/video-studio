@@ -9,8 +9,8 @@ const SHAPES = [
   ['square', 'Square'],
 ];
 
-/** The video's top bar: its title and shape, finding things, and making the video. */
-export default function TopBar({ onFind }) {
+/** The video's top bar: its title and shape, finding things, and making the video. status: the app's own news. */
+export default function TopBar({ onFind, status }) {
   const { board, change, draft, open, videos } = useWorkspace();
   const { job, make } = videos;
   const start = (quality) => {
@@ -36,6 +36,7 @@ export default function TopBar({ onFind }) {
       />
       <SaveState {...draft} />
       <span className="spacer" />
+      {status}
       <div className="shape">
         <Choices
           label="Shape"

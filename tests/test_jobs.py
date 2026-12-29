@@ -60,3 +60,14 @@ def test_a_failure_says_whether_the_same_try_may_work():
     broken = jobs.start("b", "figure", breaks(RuntimeError("Traceback /private/path")))
     assert ended(broken) == "failed"
     assert broken.view()["again"] and "/private" not in broken.view()["error"]
+
+
+def test_a_page_opened_meanwhile_finds_the_character_being_made():
+    jobs, go = Jobs(), threading.Event()
+    video = jobs.start("a-video", "draft", lambda report, stop: go.wait(5))
+    assert jobs.first("figure", "scan") is None  # a video isn't a character
+    figure = jobs.start("figure:otter", "figure", lambda report, stop: None, title="Otter")
+    assert jobs.first("figure", "scan") is figure and figure.view()["title"] == "Otter"
+    go.set()
+    assert (ended(video), ended(figure)) == ("done", "done")
+    assert jobs.first("figure", "scan") is None

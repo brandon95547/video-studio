@@ -29,7 +29,7 @@ function settle(sel, board) {
   return sel;
 }
 
-function Project({ name, step, first, library }) {
+function Project({ name, step, first, library, status }) {
   const draft = useSaved(first.storyboard, (value) => api(`/projects/${name}`, { method: 'PUT', json: value }));
   const board = draft.value;
   const [heard, setHeard] = useState(first.heard ?? {});
@@ -80,7 +80,7 @@ function Project({ name, step, first, library }) {
   return (
     <Workspace value={shared}>
       <div className="workspace">
-        <TopBar onFind={() => setFinding(true)} />
+        <TopBar onFind={() => setFinding(true)} status={status} />
         <div className="ws">
           <Rail panel={panel} />
           <div className="center">
@@ -107,12 +107,12 @@ function Project({ name, step, first, library }) {
   );
 }
 
-export default function ProjectPage({ name, step, library }) {
+export default function ProjectPage({ name, step, library, status }) {
   const [first, setFirst] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     api(`/projects/${name}`).then(setFirst, (e) => setError(e.message));
   }, [name]);
   if (error) return <p className="notice bad">{error}</p>;
-  return first && <Project name={name} step={step} first={first} library={library} />;
+  return first && <Project name={name} step={step} first={first} library={library} status={status} />;
 }

@@ -165,6 +165,13 @@ def _summary(name):
     }
 
 
+@api.get("/api/figures")
+def figure_being_made():
+    """The character being made from a picture or a video now, so a page opened meanwhile can follow it."""
+    job = jobs.first("figure", "scan")
+    return {"job": job.view() if job else None}
+
+
 @api.post("/api/figures/{name}")
 async def make_figure(name: str, request: Request, title: str = Query(min_length=1, max_length=60)):
     """Makes a character from a sent picture. The character is saved once its figure is made."""
@@ -191,6 +198,7 @@ async def make_figure(name: str, request: Request, title: str = Query(min_length
         work,
         busy="That character is already being made.",
         dropped=lambda: figures.forget(name),
+        title=title.strip(),
     ).view()
 
 
@@ -219,10 +227,11 @@ async def make_scan(name: str, request: Request, title: str = Query(min_length=1
     # Named as a figure's job is, so the app finds the character the same way when it is done.
     return jobs.start(
         f"figure:{name}",
-        "figure",
+        "scan",
         work,
         busy="That character is already being made.",
         dropped=lambda: scans.forget(name),
+        title=title.strip(),
     ).view()
 
 
