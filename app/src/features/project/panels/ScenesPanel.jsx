@@ -16,7 +16,7 @@ export default function ScenesPanel() {
             const name = scene.name ?? words(key);
             return (
               <li key={key} className="scene-row">
-                <img src={libraryPicture('scenes', key, scene)} alt="" width="240" height="300" loading="lazy" />
+                <img src={libraryPicture('scenes', key)} alt="" width="240" height="300" loading="lazy" />
                 <span>
                   <strong>{name}</strong>
                   {scene.about && <span>{scene.about}</span>}

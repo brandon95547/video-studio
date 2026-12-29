@@ -72,11 +72,14 @@ def build(spec, sound, frames, fps, style):
             shapes.add(prop["shape"], solids[prop["shape"]](), look, at=prop["at"], size=prop["size"])
 
 
-def camera(framing, move, aspect, frames, middle=0.0, spread=0.0, top=0.0, style=None):
-    """Frames the cast: the middle of where they stand, the width they spread over, and their top."""
+def camera(framing, move, aspect, frames, middle=0.0, spread=0.0, top=0.0, style=None, people=False):
+    """Frames the cast: the middle of where they stand, the width they spread over, and their top.
+
+    With people, everyone in it is built like a person, so the camera can come closer.
+    """
     style = style or {}
-    height, tall, wide = (PEOPLE_FRAMINGS if style.get("people") else FRAMINGS)[framing]
-    if style.get("people") and framing != "wide":
+    height, tall, wide = (PEOPLE_FRAMINGS if people else FRAMINGS)[framing]
+    if people and framing != "wide":
         height += top - PEOPLE_TALL  # the face stays in its place, however tall they are
     over = max(0.0, top + 0.12 - (height + tall / 2))  # tall ears and hats
     height, tall = height + over / 2, tall + over

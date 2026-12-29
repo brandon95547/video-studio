@@ -64,7 +64,8 @@ Older links such as `#/video/name/voice` still open the matching panel.
 **Characters** and **Scenes** are designed once and used in any video. A character can also be made **from a
 picture**: one figure, seen from the front, becomes a 3D figure in about two minutes on this Mac, showing each
 step and the time left as it goes, and a turnaround to check it before you keep it. Its front is painted from your picture, so a face looks like the photo; the back and sides are guessed, so they are softer. Such a figure moves as one piece, so it stands and
-dances; its page can let it try every move, which bends it roughly since its joints are a guess. Making them needs
+dances; its page can let it try every move, which bends it roughly since its joints are a guess. It bends best when
+its arms are clear of its body in the picture. It can be used in any shot and any style. Making them needs
 the optional `bin/setup-pictures` (above).
 
 **New character** offers three ways: an avatar, a picture, or one designed in the studio. An **avatar** is a realistic character of yourself. Film your head close up for about 15 seconds,

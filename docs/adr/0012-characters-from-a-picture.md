@@ -29,6 +29,13 @@ stage times as the percent, and the app says so when a stage runs well past its 
 program within a second, or a waiting one at once, and clears the kept picture. A job that failed through no fault of
 the picture is marked `again`, and the app then offers to try the same picture again; other refusals go back to the form.
 
+**Update.** Figures stand in any shot, in any style. The skeleton is now read from the shape: the neck where it is
+narrowest, each arm where a gap parts it from the body. All above the neck follows the head alone, since ears and
+headphones reach as far out as hands. It is fitted in the figure's own space, so it holds wherever the figure starts.
+A shot with a figure is framed as the drawn characters are, even in the realistic style, because a figure may be mostly
+head. The outlines' part colors are drawn as a second view layer: asked for in the picture's own layer, they left gaps
+between the small triangles of a figure.
+
 **Limits.** The back and sides are guessed. Arms or props held against the body are fused to it. With a skeleton, a
 robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
 No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and

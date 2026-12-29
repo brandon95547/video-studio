@@ -138,7 +138,7 @@ function LibraryRow({ kind, title, about, items }) {
         {Object.entries(items).map(([name, item]) => (
           <li key={name}>
             <a className="shelf-card" href={`#/${kind}/${name}`}>
-              <img src={libraryPicture(kind, name, item)} alt="" width="240" height="300" loading="lazy" />
+              <img src={libraryPicture(kind, name)} alt="" width="240" height="300" loading="lazy" />
               <span>{item.name ?? words(name)}</span>
             </a>
           </li>

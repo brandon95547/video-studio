@@ -29,13 +29,7 @@ export default function CharactersPanel() {
                   e.dataTransfer.effectAllowed = 'copy';
                 }}
               >
-                <img
-                  src={libraryPicture('characters', key, character)}
-                  alt=""
-                  width="240"
-                  height="300"
-                  loading="lazy"
-                />
+                <img src={libraryPicture('characters', key)} alt="" width="240" height="300" loading="lazy" />
                 {inIt && <span className="chip ok in">In this shot</span>}
                 <span className="pick-card-words">
                   <strong>{name}</strong>

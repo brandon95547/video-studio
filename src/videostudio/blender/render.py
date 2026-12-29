@@ -62,6 +62,8 @@ def build(job, shot):
         right - left,
         top,
         shot["style"],
+        # A figure from a picture may be mostly head: it is framed as the drawn characters are.
+        shot["style"].get("people", False) and not any(c["character"].get("figure") for c in shot["cast"]),
     )
     looks.apply(shot["style"], shot["folder"] if shot["draw"] and shot["style"]["paint"] else None)
     return now

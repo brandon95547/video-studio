@@ -69,12 +69,7 @@ export default function ShotInspector() {
             className="cast-row"
             onClick={() => select({ kind: 'member', shot: shot.id, index: i })}
           >
-            <img
-              src={libraryPicture('characters', member.character, library.characters[member.character] ?? {})}
-              alt=""
-              width="36"
-              height="45"
-            />
+            <img src={libraryPicture('characters', member.character)} alt="" width="36" height="45" />
             <span>
               <strong>{nameOf(library.characters, member.character)}</strong>
               <span>

@@ -12,6 +12,8 @@ from mathutils import Matrix, Vector
 from . import figure_rig
 from .person import TALL
 
+WAVE = (60, 80)  # how far each part of its arm lifts: out past a big head, not into it
+
 
 def load(path):
     """Brings in a figure's shape, its feet at the origin and its middle above it. Returns its meshes."""
@@ -43,7 +45,7 @@ class Figure:
     tall: float
     skeleton: object = None  # when one is fitted inside it, it plays the built-in moves
     body: object = None
-    wave: tuple = (0, 0)
+    wave: tuple = (0, 0)  # how far each part of the arm lifts, once it has a skeleton to lift
     faces: list = field(default_factory=list)
 
     @property
@@ -98,4 +100,4 @@ def build(spec, at=(0, 0), turn=0.0):
     if not spec.get("skeleton"):
         return Figure(root, pivot, tall)
     skeleton, body, _ = figure_rig.fit(root, parts, tall)
-    return Figure(root, pivot, tall, skeleton, body)
+    return Figure(root, pivot, tall, skeleton, body, WAVE)

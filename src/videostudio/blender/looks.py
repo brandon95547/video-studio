@@ -14,6 +14,7 @@ GROUPS |= {"iris": "eye", "pupil": "eye", "glint": "eye", "lash": "eye", "eyeLef
 GROUPS |= {"upperArm": "arm", "lowerArm": "arm", "leg": "hips", "inner": "ear", "nose": "head", "lid": "head"}
 GROUPS |= {"lidLeft": "head", "lidRight": "head", "neck": "head"}
 FACE = ("eye", "mouth")
+PARTS_SAMPLES = 8  # the parts' plain colors need no more
 LIGHT = (-0.55, -0.6, 0.58)
 
 
@@ -27,8 +28,8 @@ def _name(thing):
     return thing.name.split(".")[0]
 
 
-def _toon(made, color, style):
-    """Light in clean steps, as ink and flat paint show it."""
+def _toon(made, color, style, painted=None):
+    """Light in clean steps, as ink and flat paint show it. A painted picture takes the place of the one color."""
     nodes, links = made.node_tree.nodes, made.node_tree.links
     nodes.clear()
     out, glow, mix = (nodes.new(f"ShaderNode{n}") for n in ("OutputMaterial", "Emission", "MixRGB"))
@@ -37,6 +38,13 @@ def _toon(made, color, style):
     mix.inputs["Color2"].default_value = color
     shade = shapes.linear(style.get("shade", "#8f86b0"))
     mix.inputs["Color1"].default_value = (*(c * s for c, s in zip(color[:3], shade[:3], strict=True)), 1.0)
+    if painted:
+        picture, dim = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeMixRGB")
+        picture.image, dim.blend_type = painted, "MULTIPLY"
+        dim.inputs["Fac"].default_value, dim.inputs["Color2"].default_value = 1.0, shade
+        links.new(picture.outputs["Color"], dim.inputs["Color1"])
+        links.new(dim.outputs[0], mix.inputs["Color1"])
+        links.new(picture.outputs["Color"], mix.inputs["Color2"])
     if style["shading"] == "flat":
         mix.inputs["Fac"].default_value = 1.0
         return
@@ -57,6 +65,12 @@ def _toon(made, color, style):
         level = number / len(steps)
         for position, value in ((at - 0.02, (number - 1) / len(steps)), (at + 0.02, level)):
             ramp.color_ramp.elements.new(position).color = (value, value, value, 1)
+
+
+def _painted(shader):
+    """The picture that colors a shape, where one does so directly."""
+    links = shader.inputs["Base Color"].links
+    return getattr(links[0].from_node, "image", None) if links else None
 
 
 def _part_colors(parts):
@@ -80,8 +94,13 @@ def _part_colors(parts):
 
 
 def _also_draw_parts(folder):
-    """Writes the parts' own colors beside each frame, as parts0001.png."""
-    layer = bpy.context.view_layer
+    """Writes the parts' own colors beside each frame, as parts0001.png.
+
+    They are a layer of their own: asked for in the picture's own layer, they leave gaps in it between the small
+    triangles of a figure made from a picture (Blender 4.5, on this Mac's graphics).
+    """
+    layer = bpy.context.scene.view_layers.new("parts")
+    layer.samples = PARTS_SAMPLES
     aov = layer.aovs.add()
     aov.name, aov.type = "parts", "COLOR"
     for made in bpy.data.materials:
@@ -93,13 +112,16 @@ def _also_draw_parts(folder):
     now.use_nodes = True
     nodes, links = now.node_tree.nodes, now.node_tree.links
     nodes.clear()
-    drawn, whole, file = (nodes.new(f"CompositorNode{n}") for n in ("RLayers", "Composite", "OutputFile"))
+    drawn, lines, whole, file = (
+        nodes.new(f"CompositorNode{n}") for n in ("RLayers", "RLayers", "Composite", "OutputFile")
+    )
+    lines.layer = layer.name
     links.new(drawn.outputs["Image"], whole.inputs["Image"])
     file.base_path, file.file_slots[0].path = folder, "parts"
     file.format.file_format, file.format.color_mode = "PNG", "RGB"
     file.format.color_management = "OVERRIDE"
     file.format.view_settings.view_transform = "Raw"
-    links.new(drawn.outputs["parts"], file.inputs[0])
+    links.new(lines.outputs["parts"], file.inputs[0])
 
 
 def _drawn_details():
@@ -126,8 +148,11 @@ def apply(style, folder):
             for slot in part.material_slots:
                 old = slot.material
                 shader = old.node_tree.nodes.get("Principled BSDF")
+                if name == "figure" and shader and _painted(shader):
+                    _toon(old, (1, 1, 1, 1), style, _painted(shader))  # in its own painted colors
+                    continue
                 if not shader or shader.inputs["Base Color"].is_linked:
-                    continue  # a figure from a picture keeps its painted colors; ink and paint still go over
+                    continue  # a rigged character keeps its own skin and clothes; ink and paint still go over
                 color = tuple(shader.inputs["Base Color"].default_value)
                 if name == "nose":  # no line goes around it, so its color has to show it
                     color = (*(c * 0.82 for c in color[:3]), 1.0)
