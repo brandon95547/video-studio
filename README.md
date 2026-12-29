@@ -21,6 +21,7 @@ page, then:
 ```bash
 bin/setup-pictures
 cache/stable-fast-3d/venv/bin/huggingface-cli login
+bin/setup-pictures   # again: now it downloads the models
 ```
 
 Pictures and the figures made from them stay in `library/figures`, out of git. Stability AI's community license allows

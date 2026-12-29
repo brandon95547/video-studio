@@ -2,7 +2,8 @@
 # Gets "character from a picture" ready: Stable Fast 3D (Stability AI), run on this Mac's processor.
 # Optional, and large: about 1.5 GB of software in cache/stable-fast-3d, and 5.5 GB of models.
 # The model is gated: make a Hugging Face account, accept the license at
-# https://huggingface.co/stabilityai/stable-fast-3d, then run `cache/stable-fast-3d/venv/bin/huggingface-cli login`.
+# https://huggingface.co/stabilityai/stable-fast-3d, then run
+# `cache/stable-fast-3d/venv/bin/huggingface-cli login` and this script again.
 set -e
 cd "$(dirname "$0")/.."
 here="$PWD"
@@ -48,4 +49,13 @@ for part in texture_baker uv_unwrapper; do
 done
 
 (cd "$tool/src" && "$py" -c "import sf3d.system")
+
+# The models, about 5.5 GB. The studio makes figures offline, so they are all fetched here.
+if ! "$py" -c "from huggingface_hub import get_token; raise SystemExit(not get_token())"; then
+  echo "Almost there. Accept the license at https://huggingface.co/stabilityai/stable-fast-3d, then run:"
+  echo "  $tool/venv/bin/huggingface-cli login"
+  echo "  bin/setup-pictures"
+  exit 1
+fi
+PYTHONPATH="$here/$tool/src" "$py" src/videostudio/figure_run.py --fetch
 echo "Stable Fast 3D is set up. Check it with: bin/studio doctor"

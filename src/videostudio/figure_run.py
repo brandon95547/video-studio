@@ -1,6 +1,7 @@
 """Makes a 3D figure from one picture with Stable Fast 3D. Runs in that tool's own Python, not the studio's.
 
     python figure_run.py PICTURE FOLDER
+    python figure_run.py --fetch          downloads the models, for bin/setup-pictures: a figure is made offline
 
 Writes FOLDER/figure.glb and FOLDER/picture.png (the picture without its background). The front of the figure
 is painted from the full picture (figure_paint.py), since the tool sees it small. Says each stage on
@@ -15,22 +16,30 @@ def say(stage):
     print("stage", stage, flush=True)
 
 
-def main(picture, folder):
-    say("loading")
+def load():
+    """The two models a figure needs: the one that builds it and the one that cuts out the background.
+    Each is downloaded the first time, unless HF_HUB_OFFLINE says not to."""
     import rembg
-    import torch
-    from PIL import Image
     from sf3d.system import SF3D
-    from sf3d.utils import remove_background, resize_foreground
 
-    torch.set_num_threads(max(1, (torch.get_num_threads() * 3) // 4))  # leaves room for the rest of the Mac
     model = SF3D.from_pretrained(
         "stabilityai/stable-fast-3d", config_name="config.yaml", weight_name="model.safetensors"
     )
+    return model, rembg.new_session()
+
+
+def main(picture, folder):
+    say("loading")
+    import torch
+    from PIL import Image
+    from sf3d.utils import remove_background, resize_foreground
+
+    torch.set_num_threads(max(1, (torch.get_num_threads() * 3) // 4))  # leaves room for the rest of the Mac
+    model, cutter = load()
     model.to("cpu").eval()
 
     say("background")
-    image = remove_background(Image.open(picture).convert("RGBA"), rembg.new_session())
+    image = remove_background(Image.open(picture).convert("RGBA"), cutter)
     image = resize_foreground(image, 0.85)
     folder.mkdir(parents=True, exist_ok=True)
     image.save(folder / "picture.png")
@@ -57,4 +66,7 @@ def main(picture, folder):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    if sys.argv[1:] == ["--fetch"]:
+        load()
+    else:
+        main(Path(sys.argv[1]), Path(sys.argv[2]))
