@@ -611,6 +611,8 @@
   .dialog form {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    /* Safari would otherwise spread the rows over the whole screen. */
+    align-content: start;
     gap: var(--s4);
   }
   .dialog::backdrop {
