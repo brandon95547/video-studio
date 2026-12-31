@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from test_server import app, board, sound, video  # noqa: F401
 
-from videostudio import media, storyboard
+from videostudio import media, projects, storyboard
 from videostudio.paths import FFMPEG, PROJECTS
 
 SONG = {"file": "song.wav", "volume": 0.3}
@@ -20,7 +20,7 @@ def test_bad_settings_are_refused(app, video, bad):  # noqa: F811
     assert app.put(f"/api/projects/{video}", json=data).status_code == 400
 
 
-def test_a_song_is_kept_until_it_is_removed(app, video):  # noqa: F811
+def test_a_removed_song_is_kept_a_day_for_undo(app, video, monkeypatch):  # noqa: F811
     made = app.post(f"/api/projects/{video}/music", content=sound()).json()
     data = board(app, video) | {"music": {"file": made["audio"], "name": "My song"}}
     assert app.put(f"/api/projects/{video}", json=data).status_code == 200
@@ -28,6 +28,10 @@ def test_a_song_is_kept_until_it_is_removed(app, video):  # noqa: F811
     file = PROJECTS / video / "audio" / made["audio"]
     assert file.is_file()
     app.put(f"/api/projects/{video}", json=data | {"music": None})
+    projects.tidy()
+    assert file.is_file()
+    monkeypatch.setattr(projects, "KEEP_DROPPED", -1)
+    projects.tidy()
     assert not file.exists()
 
 
