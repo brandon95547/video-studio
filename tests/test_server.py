@@ -1,11 +1,14 @@
 import io
+import json
 import threading
 import time
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from videostudio import drawing, motion, produce, projects, storyboard
 from videostudio.paths import PROJECTS
@@ -51,7 +54,7 @@ def test_a_bad_storyboard_is_refused_and_the_old_one_kept(app, video):
     assert len(board(app, video)["shots"]) == 3
 
 
-def test_a_recording_is_kept_until_it_is_replaced(app, video):
+def test_a_replaced_recording_is_kept_a_day_for_undo(app, video, monkeypatch):
     data, files = board(app, video), []
     for length in (1.0, 1.5):
         made = app.post(f"/api/projects/{video}/shots/hello/recording", content=sound(length)).json()
@@ -59,12 +62,27 @@ def test_a_recording_is_kept_until_it_is_replaced(app, video):
         files.append(made["audio"])
         data["shots"][0] |= {"audio": made["audio"], "seconds": None}
         assert app.put(f"/api/projects/{video}", json=data).status_code == 200
-    assert [f.name for f in (PROJECTS / video / "audio").iterdir()] == [files[1]]
+    projects.tidy()
+    assert {f.name for f in (PROJECTS / video / "audio").iterdir()} == set(files)
     assert app.get(f"/media/{video}/audio/{files[1]}").status_code == 200
     assert app.get(f"/api/projects/{video}").json()["heard"] == {files[1]: pytest.approx(1.5, abs=0.05)}
     listed = next(p for p in app.get("/api/projects").json() if p["name"] == video)
     assert listed["format"] == "wide"
     assert listed["seconds"] == pytest.approx(1.5 + sum(s["seconds"] for s in data["shots"][1:]), abs=0.05)
+    monkeypatch.setattr(projects, "KEEP_DROPPED", 0)
+    projects.tidy()
+    assert [f.name for f in (PROJECTS / video / "audio").iterdir()] == [files[1]]
+
+
+def test_undo_brings_a_recording_back_for_good(app, video, monkeypatch):
+    data = board(app, video)
+    made = app.post(f"/api/projects/{video}/shots/hello/recording", content=sound()).json()
+    for audio, seconds in ((made["audio"], None), (None, 3), (made["audio"], None)):
+        data["shots"][0] |= {"audio": audio, "seconds": seconds}
+        assert app.put(f"/api/projects/{video}", json=data).status_code == 200
+    monkeypatch.setattr(projects, "KEEP_DROPPED", 0)
+    projects.tidy()
+    assert (PROJECTS / video / "audio" / made["audio"]).is_file()
 
 
 def test_a_file_a_person_put_in_is_never_deleted(app, video):
@@ -75,6 +93,26 @@ def test_a_file_a_person_put_in_is_never_deleted(app, video):
     data["shots"][0]["audio"] = None
     app.put(f"/api/projects/{video}", json=data)
     assert (PROJECTS / video / "audio" / "song.wav").is_file()
+
+
+def test_where_the_characters_are_comes_with_each_still(app, video, monkeypatch):
+    noted = {"cast": [{"left": 0.3, "top": 0.2, "right": 0.6, "bottom": 1.0}], "meter": 0.4}
+    drawn = []
+
+    def draw(size, fps, quality, shots, places=False):
+        for shot in shots:
+            drawn.append(shot["folder"])
+            file = Path(shot["folder"]) / f"{shot['draw'][0]:04d}.png"
+            Image.new("RGB", (8, 8)).save(file)
+            if places:
+                file.with_suffix(".json").write_text(json.dumps(noted))
+
+    monkeypatch.setattr(drawing, "run", draw)
+    assert app.get(f"/api/projects/{video}/places").json() == {}
+    shots = app.get(f"/api/projects/{video}/stills").json()
+    assert app.get(f"/api/projects/{video}/places").json() == dict.fromkeys(shots, noted)
+    app.get(f"/api/projects/{video}/stills")
+    assert len(drawn) == len(shots)  # nothing is drawn twice
 
 
 def test_a_file_that_is_not_a_recording_is_explained(app, video):

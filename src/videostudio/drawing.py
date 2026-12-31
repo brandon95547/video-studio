@@ -97,8 +97,11 @@ def _plain(character):
     return not character.get("figure") and not character.get("rigged")
 
 
-def run(size, fps, quality, shots, on_frame=None, stop=None):
-    """Draws shots. Each is a shot_job with the folder to draw into and the frames to draw."""
+def run(size, fps, quality, shots, on_frame=None, stop=None, places=False):
+    """Draws shots. Each is a shot_job with the folder to draw into and the frames to draw.
+
+    With places, each frame gets a file beside it that says where its characters are (places.py).
+    """
     scale, samples = QUALITY[quality]
     for shot in shots:
         # A rigged character is drawn from its own file in every style; in the Realistic style, MPFB makes
@@ -113,6 +116,8 @@ def run(size, fps, quality, shots, on_frame=None, stop=None):
         file = Path(scratch) / "job.json"
         file.write_text(json.dumps(job))
         command = [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1"]
+        if places:
+            command += ["--python", str(CODE / "places.py")]
         command += ["--python", str(CODE / "blender" / "render.py"), "--", str(file)]
         lines = []
         with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as blender:

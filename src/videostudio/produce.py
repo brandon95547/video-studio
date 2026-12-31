@@ -37,6 +37,9 @@ def _collect(shot, file):
     drawn = file.with_suffix("") / f"{shot['draw'][0]:04d}.png"
     with Image.open(drawn) as picture:
         picture.save(file, quality=85)
+    noted = drawn.with_suffix(".json")
+    if noted.is_file():
+        noted.replace(file.with_suffix(".json"))
     shutil.rmtree(drawn.parent)
 
 
@@ -48,14 +51,21 @@ def stills(board, folder):
         made = drawing.shot_job(shot, folder, board)
         file = home / f"{shot.id}.{drawing.fingerprint(made, board.size, board.fps)}.webp"
         files[shot.id] = file
-        if not file.is_file():
+        if not (file.is_file() and file.with_suffix(".json").is_file()):
             missing.append((_still(made, made["frames"] // 2 + 1, file), file))
     if missing:
-        drawing.run(board.size, board.fps, "draft", [job for job, _ in missing])
+        drawing.run(board.size, board.fps, "draft", [job for job, _ in missing], places=True)
         for job, file in missing:
             _collect(job, file)
     _prune(home, "*.webp", files.values())
+    _prune(home, "*.json", [file.with_suffix(".json") for file in files.values()])
     return files
+
+
+def places(folder):
+    """Where the characters are in each still: {shot id: {"cast": boxes, "meter": a meter's part of the width}}."""
+    home = folder / "build" / "stills"
+    return {file.name.split(".")[0]: json.loads(file.read_text()) for file in home.glob("*.json")}
 
 
 def portrait(kind, name, home, style=storyboard.STYLE):

@@ -37,6 +37,7 @@ pictures = threading.Lock()  # stills and portraits are drawn one Blender at a t
 
 @asynccontextmanager
 async def lifespan(_):
+    projects.tidy()
     yield
     jobs.stop_all()
 
@@ -287,6 +288,12 @@ def draw_stills(name: str):
         board, folder = storyboard.load(name)
         files = produce.stills(board, folder)
     return {shot: f"/media/{name}/stills/{file.name}" for shot, file in files.items()}
+
+
+@api.get("/api/projects/{name}/places")
+def still_places(name: str):
+    """Where the characters are in each still, so they can be picked and moved in the picture."""
+    return produce.places(storyboard.folder_of(name))
 
 
 @api.get("/api/projects/{name}/shots/{shot}/text")

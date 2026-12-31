@@ -2,9 +2,11 @@
 
 import hashlib
 import json
+import logging
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from . import media, performance, storyboard
@@ -13,6 +15,8 @@ from .storyboard import StoryboardError
 
 # Recordings the app named itself. Files a person put in by hand are never deleted.
 OURS = re.compile(r"-[0-9a-f]{8}(\.wav)?$")
+KEEP_DROPPED = 24 * 60 * 60  # seconds a recording is kept after a video stops using it, so Undo can bring it back
+log = logging.getLogger("videostudio")
 
 
 def write(file, data):
@@ -63,15 +67,40 @@ def _recordings(data):
     return used
 
 
+def _dropped(folder):
+    """The app's own recordings a project stopped using, and when: {file: time}."""
+    file = folder / "build" / "dropped.json"
+    return json.loads(file.read_text()) if file.is_file() else {}
+
+
 def save(name, data):
-    """Saves a storyboard, and deletes the app's own recordings it no longer uses."""
+    """Saves a storyboard. The app's own recordings it no longer uses are kept a while, for Undo (see tidy)."""
     old, folder = storyboard.read(name)
     storyboard.parse(data, folder)
     write(folder / "storyboard.json", data)
-    for gone in _recordings(old) - _recordings(data):
-        file = folder / gone
-        if OURS.search(file.name.removesuffix(".json")):
-            file.unlink(missing_ok=True)
+    used = _recordings(data)
+    gone = {f: time.time() for f in _recordings(old) - used if OURS.search(Path(f).name.removesuffix(".json"))}
+    was = _dropped(folder)
+    now = {file: since for file, since in (was | gone).items() if file not in used}
+    if now != was:
+        (folder / "build").mkdir(exist_ok=True)
+        write(folder / "build" / "dropped.json", now)
+
+
+def tidy():
+    """Deletes the app's own recordings that no video has used for a day. Runs when the app starts."""
+    for name in names():
+        try:
+            data, folder = storyboard.read(name)
+            used, dropped = _recordings(data), _dropped(folder)
+            old = [file for file, since in dropped.items() if time.time() - since > KEEP_DROPPED]
+            for file in old:
+                if file not in used:
+                    (folder / file).unlink(missing_ok=True)
+            if old:
+                write(folder / "build" / "dropped.json", {f: t for f, t in dropped.items() if f not in old})
+        except (ValueError, KeyError, OSError):
+            log.exception("project %s can't be tidied", name)
 
 
 def delete(name):
