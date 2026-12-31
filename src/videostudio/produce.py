@@ -6,11 +6,12 @@ import shutil
 import tempfile
 import time
 from dataclasses import asdict
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import drawing, media, performance, storyboard
+from . import captions, drawing, media, performance, storyboard
 from .lettering import Lettering
 
 PORTRAIT = (720, 900)
@@ -137,6 +138,32 @@ def text_preview(board, folder, shot):
     return _lettering(board, folder, shot, frames, size).preview()
 
 
+@lru_cache(256)
+def _phrases(line, file, _changed, seconds):
+    sound = media.samples(file) if file else None
+    return [
+        {
+            "text": " ".join(word.text for word in group),
+            "start": round(group[0].start, 2),
+            "end": round(group[-1].end, 2),
+        }
+        for group in captions.phrases(captions.time_words(line, sound, seconds))
+    ]
+
+
+def phrases(board, folder):
+    """The captions of each shot as they come up on screen, in seconds from its start: {shot id: phrases}."""
+    if board.text.captions == "none":
+        return {}
+    found = {}
+    for shot in board.shots:
+        if shot.line.strip():
+            file = folder / "audio" / shot.audio if shot.audio else None
+            seconds = shot.seconds or media.seconds_of(file)
+            found[shot.id] = _phrases(shot.line, file, file.stat().st_mtime if file else None, seconds)
+    return found
+
+
 def record(folder, quality):
     """What a finished video was made from, and how fast, or None."""
     file = output(folder, quality).with_suffix(".json")
@@ -206,10 +233,15 @@ def video(board, folder, quality, only=None, report=None, stop=None):
     if not only:
         old = record(folder, quality) or {}
         pace = (time.monotonic() - started) / total if total else old.get("pace")
-        names = [file.name for file in finished]
-        out.with_suffix(".json").write_text(
-            json.dumps({"clips": names, "music": _song(board), "pace": pace, "made": time.time()})
-        )
+        about = {
+            "clips": [file.name for file in finished],
+            # Where each shot falls in this video, which may be older than the storyboard.
+            "shots": [[shot.id, made["frames"] / board.fps] for shot, made, _ in clips],
+            "music": _song(board),
+            "pace": pace,
+            "made": time.time(),
+        }
+        out.with_suffix(".json").write_text(json.dumps(about))
     return out
 
 

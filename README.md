@@ -46,10 +46,12 @@ computer. Keep its window open while you work. (It also needs Node 22.12 or late
 
 **A video** opens in one workspace, and everything saves by itself:
 
-- **The picture** of the shot you are on, in the middle. Drop a character on it to put them in the shot. Play shows
-  the latest draft.
-- **The timeline** below it: the shots, and the voice, music, titles and captions over them. Select any of them to
-  change it. Drag a shot to move it, or press Alt and an arrow key. Add shot puts a new one after the shot you are on.
+- **The picture** of the shot you are on, in the middle. Drop a character on it to put them in the shot. Play, or
+  Space, runs the latest draft from the moment you are at, and it can fill the screen.
+- **The timeline** below it: the shots, and the voice, music, titles and captions over them, with the shape of each
+  sound. Click or drag anywhere on it to go to that moment; the marker follows while the draft plays. Select anything
+  on it to change it. Drag a shot to move it (or press Alt and an arrow key), and drag its edge to change its length.
+  Fit shows the whole video at once. Add shot puts a new one after the shot you are on.
 - **The inspector** on the right changes what is selected: a shot's scene, camera and length; a character's move,
   mood and place; a recording, the song, a title or the captions.
 - **The tools** down the left open a panel each (keys 1 to 7, Escape to close): **Script** for what is said and what

@@ -1,0 +1,130 @@
+/* The viewer: the picture or the draft, and its controls. */
+@layer screens {
+  .viewer {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    min-height: 0;
+    padding: var(--s4) var(--s4) 0;
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+  }
+  .stage.drop-ok > .frame {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 0 6px var(--accent-subtle);
+  }
+  .stage > .frame {
+    position: relative;
+    max-width: 100%;
+    max-height: 60dvh;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px var(--border-subtle);
+  }
+  .stage > .frame.vertical {
+    height: min(60dvh, calc((100vw - 2 * var(--s4)) * 16 / 9));
+  }
+  .stage > .frame.wide,
+  .stage > .frame.square {
+    width: 100%;
+  }
+  .stage > .frame.square {
+    width: min(100%, 60dvh);
+  }
+  .stage img {
+    transition: opacity 0.2s;
+  }
+  .stage.is-waiting img {
+    opacity: 0.55;
+  }
+  .frame .words {
+    position: absolute;
+    inset: 0;
+  }
+  .drop-hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--s4);
+    background: var(--accent-subtle);
+    color: var(--fg);
+    font: 600 15px / 1.3 var(--font);
+    text-align: center;
+  }
+  .stage > .chip.playing {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    height: 48px;
+  }
+  .controls .play {
+    border-radius: 50%;
+    background: var(--fg);
+    color: var(--canvas);
+  }
+  .controls .play:hover:not(:disabled) {
+    background: var(--on-accent);
+  }
+  .controls .clock {
+    flex: none;
+    margin-left: var(--s2);
+    color: var(--fg-2);
+    font: 500 13px / 1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .controls .clock b {
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .controls .spacer {
+    flex: 1;
+  }
+  .controls .where {
+    overflow: hidden;
+    color: var(--fg-muted);
+    font: var(--t-small);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .viewer:fullscreen {
+    padding: 0 var(--s4);
+    background: var(--canvas);
+  }
+  .viewer:fullscreen .frame {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  @media (min-width: 64rem) {
+    .stage > .frame,
+    .stage > .frame.vertical {
+      height: 100%;
+      max-height: 100%;
+    }
+    .stage > .frame.wide,
+    .stage > .frame.square {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+    }
+    .stage > .frame.wide {
+      width: 100%;
+    }
+    .stage > .frame.square {
+      height: 100%;
+    }
+    .viewer {
+      padding: var(--s4) var(--s6) 0;
+    }
+  }
+}

@@ -169,6 +169,36 @@ export const removeMember = (board, id, index) =>
 /** How long a shot lasts: its own seconds, or as long as its recording. heard: { file: seconds }. */
 export const lengthOf = (shot, heard) => shot.seconds ?? heard[shot.audio] ?? SILENT_SECONDS;
 
+/** Where each shot falls in the video, in seconds: { lengths, starts, total }. */
+export function timing(board, heard) {
+  const lengths = board.shots.map((shot) => lengthOf(shot, heard));
+  const starts = [];
+  let total = 0;
+  for (const length of lengths) {
+    starts.push(total);
+    total += length;
+  }
+  return { lengths, starts, total };
+}
+
+/** The number of the shot on screen at a moment, counted from 0. */
+export const shotAt = ({ starts }, time) =>
+  Math.max(
+    0,
+    starts.findLastIndex((start) => start <= time),
+  );
+
+/** How long a shot without a recording can be, in seconds. */
+export const LENGTH = { min: 1, max: 20, step: 0.5 };
+
+/** Gives a shot another length. One with a recording stays as long as that. */
+export function trimShot(board, id, seconds) {
+  const { min, max, step } = LENGTH;
+  const length = Math.min(max, Math.max(min, Math.round(seconds / step) * step));
+  const shot = board.shots.find((s) => s.id === id);
+  return shot.audio || shot.seconds === length ? board : editShot(board, id, { seconds: length });
+}
+
 /** What to call a shot: the start of what is said, or what happens, or its number. */
 export function shotName(shot, number) {
   const text = (shot.line || shot.note || '').trim();

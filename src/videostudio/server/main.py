@@ -301,6 +301,21 @@ def shot_text(name: str, shot: str):
     return Response(out.getvalue(), media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 
+@api.get("/api/projects/{name}/phrases")
+def shot_phrases(name: str):
+    """The captions as they come up in each shot, for the timeline."""
+    return produce.phrases(*storyboard.load(name))
+
+
+@api.get("/api/projects/{name}/waves/{file}")
+def sound_wave(name: str, file: str):
+    """The shape of a recording's sound, for the timeline."""
+    sound = storyboard.folder_of(name) / "audio" / Path(file).name
+    if not sound.is_file():
+        return JSONResponse({"error": "That file isn't there."}, 404)
+    return media.wave(sound)
+
+
 async def _keep_upload(request, keep, *about, limit=MAX_UPLOAD):
     """Takes in a sent file, and hands it to the code that keeps it: keep(*about, file)."""
     with tempfile.TemporaryDirectory() as scratch:
@@ -347,6 +362,7 @@ def videos(name: str):
         found[quality] = {
             "url": f"/media/{name}/out/{file.name}?v={int(file.stat().st_mtime)}" if made else None,
             "current": plan["current"],
+            "shots": (made or {}).get("shots"),
             "estimate": plan["frames"] * ((made or {}).get("pace") or usual),
         }
     active = jobs.active(name)

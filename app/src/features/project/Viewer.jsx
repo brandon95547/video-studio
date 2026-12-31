@@ -1,29 +1,66 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clock } from '../../shared/names.js';
 import { Icon } from '../../shared/ui/Icon.jsx';
-import { addMember, lengthOf, MAX_CAST, shotName } from './board.js';
+import { addMember, MAX_CAST, shotAt, shotName } from './board.js';
+import { useNow } from './playback.js';
 import { Still } from './stills.jsx';
 import { useWorkspace } from './workspace.js';
+import './viewer.css';
 
 export const CHARACTER = 'application/x-studio-character'; // what a dragged character card carries
 
+/** Whether an element fills the screen, a way to turn that on and off, and why not when the browser refuses. */
+function useFullScreen(ref) {
+  const [full, setFull] = useState(false);
+  const [refused, setRefused] = useState('');
+  useEffect(() => {
+    const look = () => setFull(document.fullscreenElement === ref.current);
+    document.addEventListener('fullscreenchange', look);
+    return () => document.removeEventListener('fullscreenchange', look);
+  }, [ref]);
+  const toggle = () => {
+    setRefused('');
+    const asked = full ? document.exitFullscreen() : ref.current.requestFullscreen();
+    asked.catch(() => setRefused("The browser didn't allow full screen."));
+  };
+  return [full, toggle, refused];
+}
+
+function Clock({ playback }) {
+  const now = useNow(playback, clock);
+  return (
+    <span className="clock">
+      <b>{now}</b> / {clock(playback.times.total)}
+    </span>
+  );
+}
+
+function Where({ playback, shots }) {
+  const at = useNow(playback, (time) => shotAt(playback.times, time));
+  return (
+    <span className="where">
+      Shot {at + 1} of {shots.length} · {shotName(shots[at], at + 1)}
+    </span>
+  );
+}
+
 /**
  * The picture of the shot being edited, with its words over it. A character dropped on it joins the shot.
- * Play shows the draft, when there is one.
+ * Play shows the draft from the moment the timeline is at, when there is one.
  */
 export default function Viewer() {
-  const { name, board, change, draft, shot, select, heard, stills, videos } = useWorkspace();
+  const { name, board, change, draft, shot, stills, videos, playback } = useWorkspace();
   const { stills: pictures, drawing, error } = stills;
-  const [playing, setPlaying] = useState(false);
+  const { playing, times, seek } = playback;
   const [over, setOver] = useState(false);
-  const at = board.shots.indexOf(shot);
-  const lengths = board.shots.map((s) => lengthOf(s, heard));
-  const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
-  const total = starts.at(-1) + lengths.at(-1);
+  const viewer = useRef(null);
+  const [fullScreen, toggleFullScreen, refused] = useFullScreen(viewer);
   const made = videos.videos?.draft;
-  const go = (by) =>
-    select({ kind: 'shot', shot: board.shots[(at + by + board.shots.length) % board.shots.length].id });
   const full = shot.cast.length >= MAX_CAST;
+  const go = (by) => {
+    const at = shotAt(times, playback.now());
+    seek(times.starts[(at + by + times.starts.length) % times.starts.length]);
+  };
 
   const drop = (e) => {
     e.preventDefault();
@@ -32,7 +69,7 @@ export default function Viewer() {
     if (who && !full) change((b) => addMember(b, shot.id, who));
   };
   return (
-    <div className="viewer">
+    <div className="viewer" ref={viewer}>
       {/* The whole stage takes a dropped character, so the part a panel leaves showing is enough. */}
       <div
         className={`stage ${drawing ? 'is-waiting' : ''} ${over ? 'drop-ok' : ''}`}
@@ -46,8 +83,8 @@ export default function Viewer() {
         onDrop={drop}
       >
         <div className={`frame ${board.format}`}>
-          {playing && made?.url ? (
-            <video key={made.url} src={made.url} autoPlay controls playsInline onEnded={() => setPlaying(false)} />
+          {playing ? (
+            <video key={made.url} src={made.url} autoPlay playsInline {...playback.player} />
           ) : (
             <>
               <Still src={pictures[shot.id]} drawing={drawing} />
@@ -64,16 +101,13 @@ export default function Viewer() {
         </div>
         {playing && (
           <span className="chip playing">
-            Playing the draft ·{' '}
-            <button type="button" className="link" onClick={() => setPlaying(false)}>
-              Back to editing
-            </button>
+            {made.current ? 'Playing the draft' : 'Playing the draft, made before your last changes'}
           </span>
         )}
         {!playing && drawing && pictures[shot.id] && <span className="chip playing">Drawing…</span>}
       </div>
-      {error && <p className="notice bad">{error}</p>}
-      <div className="controls" role="toolbar" aria-label="Shots">
+      {(error || refused) && <p className="notice bad">{error || refused}</p>}
+      <div className="controls" role="toolbar" aria-label="Playback">
         <button type="button" className="btn btn-quiet btn-icon" onClick={() => go(-1)} aria-label="Previous shot">
           <Icon name="prev" />
         </button>
@@ -81,28 +115,29 @@ export default function Viewer() {
           type="button"
           className="btn btn-icon play"
           disabled={!made?.url}
-          onClick={() => setPlaying(!playing)}
+          onClick={playback.toggle}
           aria-label={playing ? 'Stop the draft' : 'Play the draft'}
-          title={
-            made?.url
-              ? made.current
-                ? 'Play the draft'
-                : 'Play the draft, made before your last changes'
-              : 'Make a draft to play it'
-          }
+          title={made?.url ? `${playing ? 'Stop' : 'Play from here'} (Space)` : 'Make a draft to play it'}
         >
           <Icon name={playing ? 'pause' : 'play'} solid />
         </button>
         <button type="button" className="btn btn-quiet btn-icon" onClick={() => go(1)} aria-label="Next shot">
           <Icon name="next" />
         </button>
-        <span className="clock">
-          <b>{clock(starts[at])}</b> / {clock(total)}
-        </span>
+        <Clock playback={playback} />
         <span className="spacer" />
-        <span className="where">
-          Shot {at + 1} of {board.shots.length} · {shotName(shot, at + 1)}
-        </span>
+        <Where playback={playback} shots={board.shots} />
+        {document.fullscreenEnabled && (
+          <button
+            type="button"
+            className="btn btn-quiet btn-icon"
+            onClick={toggleFullScreen}
+            aria-label={fullScreen ? 'Leave full screen' : 'Full screen'}
+            title={fullScreen ? 'Leave full screen (Escape)' : 'Full screen'}
+          >
+            <Icon name={fullScreen ? 'shrink' : 'expand'} />
+          </button>
+        )}
       </div>
     </div>
   );

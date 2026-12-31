@@ -1,28 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../shared/api.js';
 import { useJob } from '../../shared/useJob.js';
 
-/** The draft and the final made so far, and the one being made now. Asks again while work goes on. */
-export function useVideos(name, flush) {
+/** The draft and the final made so far, and the one being made now. Asks again after each save and while work goes on. */
+export function useVideos(name, { flush, saved }) {
   const [videos, setVideos] = useState(null);
   const [job, setJob] = useState(null);
   const [error, setError] = useState('');
-  const load = useCallback(
-    () =>
-      flush()
-        .then(() => api(`/projects/${name}/videos`))
-        .then(
-          ({ job: now, ...made }) => {
-            setVideos(made);
-            setJob(now);
-          },
-          (e) => setError(e.message),
-        ),
-    [name, flush],
-  );
+  const asked = useRef(0); // only the latest answer counts
+  const load = useCallback(() => {
+    const turn = ++asked.current;
+    return flush()
+      .then(() => api(`/projects/${name}/videos`))
+      .then(
+        ({ job: now, ...made }) => {
+          if (turn !== asked.current) return;
+          setVideos(made);
+          setJob(now);
+        },
+        (e) => setError(e.message),
+      );
+  }, [name, flush]);
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, saved]);
 
   useJob(job?.id, {
     update: setJob,
@@ -40,7 +41,9 @@ export function useVideos(name, flush) {
     setError('');
     try {
       await flush();
-      setJob(await api(`/projects/${name}/videos`, { method: 'POST', json: { quality } }));
+      const made = await api(`/projects/${name}/videos`, { method: 'POST', json: { quality } });
+      asked.current++;
+      setJob(made);
     } catch (e) {
       setError(e.message);
     }

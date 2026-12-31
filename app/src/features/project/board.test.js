@@ -152,3 +152,25 @@ describe('moves', () => {
     ]);
   });
 });
+
+describe('time', () => {
+  test('shots follow each other, each as long as its recording or its own seconds', () => {
+    const times = b.timing(b.setRecording(board(), 'hello', voice), { [voice.audio]: 4.2 });
+    expect(times).toEqual({ lengths: [4.2, 2], starts: [0, 4.2], total: 6.2 });
+  });
+
+  test('a moment belongs to the shot that has started', () => {
+    const times = b.timing(board(), {});
+    expect([-1, 0, 2.9, 3, 5, 99].map((time) => b.shotAt(times, time))).toEqual([0, 0, 0, 1, 1, 1]);
+  });
+
+  test('a trimmed shot lands on half seconds, within its limits', () => {
+    const length = (seconds) => b.trimShot(board(), 'hello', seconds).shots[0].seconds;
+    expect([4.2, 4.3, -3, 80].map(length)).toEqual([4, 4.5, 1, 20]);
+  });
+
+  test('a shot with a recording keeps its length', () => {
+    const recorded = b.setRecording(board(), 'hello', voice);
+    expect(b.trimShot(recorded, 'hello', 9)).toBe(recorded);
+  });
+});

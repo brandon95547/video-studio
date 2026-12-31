@@ -3,6 +3,7 @@
 import json
 import math
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +11,7 @@ import numpy as np
 from .paths import FFMPEG, FFPROBE
 
 RATE = 16000
+WAVE_RATE = 20  # the app has the same number (timeline/scale.js)
 # Every clip is encoded alike, which is what lets them be joined without encoding again.
 H264 = ("-c:v", "libx264", "-crf", 20, "-preset", "medium", "-pix_fmt", "yuv420p")
 
@@ -41,6 +43,19 @@ def has_audio(file):
 def samples(file):
     raw = _run([FFMPEG, "-v", "error", "-i", file, "-ac", 1, "-ar", RATE, "-f", "f32le", "-"])
     return np.frombuffer(raw, dtype=np.float32)
+
+
+@lru_cache(64)
+def _wave(file, _changed):
+    size = RATE // WAVE_RATE
+    sound = np.abs(samples(file))
+    sound = np.pad(sound, (0, -len(sound) % size)).reshape(-1, size).max(axis=1)
+    return np.round(sound / max(sound.max(initial=0), 1e-4) * 100).astype(int).tolist()
+
+
+def wave(file):
+    """How loud a recording is, WAVE_RATE times a second, from 0 to 100 at its loudest. For drawing it."""
+    return _wave(file, file.stat().st_mtime)
 
 
 def extract_audio(video, file):

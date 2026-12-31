@@ -52,9 +52,7 @@ export default function ShotInspector() {
         ) : (
           <Slider
             label="Length"
-            min={1}
-            max={20}
-            step={0.5}
+            {...edit.LENGTH}
             value={shot.seconds}
             show={(v) => `${v} s`}
             onChange={set('seconds')}

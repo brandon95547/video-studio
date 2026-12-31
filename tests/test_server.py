@@ -120,7 +120,10 @@ def test_only_changed_shots_are_drawn_again(app, video, monkeypatch):
 
     make()
     assert len(drawn) == 3
-    assert app.get(f"/api/projects/{video}/videos").json()["draft"]["current"]
+    draft = app.get(f"/api/projects/{video}/videos").json()["draft"]
+    assert draft["current"]
+    shots = board(app, video)["shots"]
+    assert draft["shots"] == [[s["id"], pytest.approx(s["seconds"], abs=0.05)] for s in shots]
     data = board(app, video)
     data["shots"][1]["framing"] = "wide"
     app.put(f"/api/projects/{video}", json=data)
@@ -171,3 +174,21 @@ def test_the_app_stays_free_while_a_character_is_made(app, monkeypatch):
             return
         time.sleep(0.01)
     raise AssertionError("it never ended")
+
+
+def test_the_timeline_gets_the_captions_and_the_shape_of_the_sound(app, video):
+    data = board(app, video)
+    made = app.post(f"/api/projects/{video}/shots/hello/recording", content=sound(1.0)).json()
+    data["shots"][0] |= {"audio": made["audio"], "seconds": None, "line": "Hello there. This is a new video."}
+    data["text"] = {"captions": "none"}
+    app.put(f"/api/projects/{video}", json=data)
+    assert app.get(f"/api/projects/{video}/phrases").json() == {}
+    data["text"] = {"captions": "highlight"}
+    app.put(f"/api/projects/{video}", json=data)
+    phrases = app.get(f"/api/projects/{video}/phrases").json()["hello"]
+    assert " ".join(p["text"] for p in phrases) == data["shots"][0]["line"]
+    assert all(0 <= p["start"] < p["end"] <= 1.05 for p in phrases)
+    wave = app.get(f"/api/projects/{video}/waves/{made['audio']}").json()
+    assert len(wave) == pytest.approx(20, abs=1)
+    assert max(wave) == 100
+    assert app.get(f"/api/projects/{video}/waves/nothing.wav").status_code == 404

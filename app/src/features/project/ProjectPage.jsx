@@ -5,10 +5,11 @@ import { useSaved } from '../../shared/useSaved.js';
 import Inspector from './Inspector.jsx';
 import Rail from './Rail.jsx';
 import Slideout from './Slideout.jsx';
-import Timeline from './Timeline.jsx';
 import TopBar from './TopBar.jsx';
 import Viewer from './Viewer.jsx';
+import { usePlayback } from './playback.js';
 import { useStills } from './stills.jsx';
+import Timeline from './timeline/Timeline.jsx';
 import { useVideos } from './videos.js';
 import { placeOf, TOOLS, VIDEOS, Workspace } from './workspace.js';
 import './workspace.css';
@@ -17,7 +18,13 @@ import './workspace.css';
 const VideosDrawer = lazy(() => import('./VideosDrawer.jsx'));
 const Finder = lazy(() => import('./Finder.jsx'));
 
-const typing = (target) => target.closest('input, textarea, select, [contenteditable]');
+const PRESSED = ['range', 'checkbox', 'radio', 'color', 'file', 'button']; // inputs that take no typing
+const typing = (target) => {
+  const field = target.closest('input, textarea, select, [contenteditable]');
+  return field && !PRESSED.includes(field.type);
+};
+/** A control reached from the keyboard, which Space presses. On the timeline's clips Space plays; Enter selects. */
+const pressing = (target) => target.matches('button:not(.clip), a, input, summary') && target.matches(':focus-visible');
 
 /** What is selected, made whole again when the storyboard changes under it (a shot deleted, a cast member taken out). */
 function settle(sel, board) {
@@ -34,11 +41,12 @@ function Project({ name, step, first, library, status }) {
   const board = draft.value;
   const [heard, setHeard] = useState(first.heard ?? {});
   const stills = useStills(name, first.stills, draft);
-  const videos = useVideos(name, draft.flush);
-  const [chosen, select] = useState({ kind: 'shot', shot: board.shots[0].id });
+  const videos = useVideos(name, draft);
+  const [chosen, setSel] = useState({ kind: 'shot', shot: board.shots[0].id });
   const [finding, setFinding] = useState(false);
   const sel = settle(chosen, board);
   const shot = board.shots.find((s) => s.id === sel.shot);
+  const playback = usePlayback({ board, heard, sel, setSel, made: videos.videos?.draft });
 
   const place = placeOf(step);
   const panel = TOOLS.some(([key]) => key === place) ? place : '';
@@ -53,9 +61,16 @@ function Project({ name, step, first, library, status }) {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      const asking = document.querySelector('dialog[open]');
+      if (e.key === ' ') {
+        if (asking || pressing(e.target)) return;
+        e.preventDefault();
+        if (!e.repeat) playback.toggle();
+        return;
+      }
       const tool = TOOLS[Number(e.key) - 1];
       if (tool) open(tool[0]);
-      else if (e.key === 'Escape' && place && !document.querySelector('dialog[open]')) close();
+      else if (e.key === 'Escape' && place && !asking) close();
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
@@ -69,7 +84,8 @@ function Project({ name, step, first, library, status }) {
     library,
     sel,
     shot,
-    select,
+    select: playback.select,
+    playback,
     open,
     place,
     heard,
