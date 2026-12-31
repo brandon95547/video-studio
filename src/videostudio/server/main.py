@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
 
-from .. import figures, library, media, produce, projects, scans, storyboard
+from .. import figures, library, media, produce, projects, scans, shelf, storyboard
 from ..paths import APP, CACHE
 from ..storyboard import StoryboardError
 from .jobs import Jobs
@@ -256,6 +256,12 @@ def list_projects():
     return sorted(found, key=lambda p: -p["changed"])
 
 
+@api.get("/api/standings")
+def read_standings():
+    """Where each video stands. Asked apart from the list, which shows at once."""
+    return shelf.standings()
+
+
 @api.post("/api/projects")
 def create_project(new: NewProject):
     folder = projects.create(projects.slug(new.title), new.template, new.title.strip(), new.format)
@@ -280,6 +286,11 @@ def delete_project(name: str):
         raise StoryboardError("This video is being made. Stop that first.")
     projects.delete(name)
     return {}
+
+
+@api.post("/api/projects/{name}/copy")
+def copy_project(name: str):
+    return _summary(projects.copy(name).name)
 
 
 @api.get("/api/projects/{name}/stills")
@@ -358,6 +369,19 @@ def speak(name: str, shot: str, wanted: Speak):
         return projects.speak(storyboard.folder_of(name), shot, wanted.line, wanted.voice, Path(scratch))
 
 
+def _video_url(name, file):
+    return f"/media/{name}/out/{file.name}?v={int(file.stat().st_mtime)}"
+
+
+@api.get("/api/videos")
+def finished_videos():
+    """The drafts and finals of every video, the newest first."""
+    return [
+        {k: v for k, v in video.items() if k != "file"} | {"url": _video_url(video["name"], video["file"])}
+        for video in shelf.finished()
+    ]
+
+
 @api.get("/api/projects/{name}/videos")
 def videos(name: str):
     """Each quality's video: where it is, if it is up to date, and how long making it would take."""
@@ -367,7 +391,7 @@ def videos(name: str):
         plan, made = produce.plan(board, folder, quality), produce.record(folder, quality)
         file = produce.output(folder, quality)
         found[quality] = {
-            "url": f"/media/{name}/out/{file.name}?v={int(file.stat().st_mtime)}" if made else None,
+            "url": _video_url(name, file) if made else None,
             "current": plan["current"],
             "shots": (made or {}).get("shots"),
             "estimate": plan["frames"] * ((made or {}).get("pace") or usual),
@@ -383,7 +407,7 @@ def make_video(name: str, wanted: Render):
     def work(report, stop):
         produce.video(board, folder, wanted.quality, report=report, stop=stop)
 
-    return jobs.start(name, wanted.quality, work).view()
+    return jobs.start(name, wanted.quality, work, title=board.title).view()
 
 
 @api.post("/api/projects/{name}/videos/reveal")
@@ -400,6 +424,13 @@ def _job(job_id):
     if not job:
         raise StoryboardError("That job is over.")
     return job
+
+
+@api.get("/api/jobs")
+def video_jobs():
+    """The videos being made or waiting, and those that couldn't be made."""
+    there = projects.names()
+    return [job.view() for job in jobs.listed(*shelf.QUALITIES) if job.project in there]
 
 
 @api.get("/api/jobs/{job_id}")

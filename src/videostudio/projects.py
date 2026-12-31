@@ -16,6 +16,8 @@ from .storyboard import StoryboardError
 # Recordings the app named itself. Files a person put in by hand are never deleted.
 OURS = re.compile(r"-[0-9a-f]{8}(\.wav)?$")
 KEEP_DROPPED = 24 * 60 * 60  # seconds a recording is kept after a video stops using it, so Undo can bring it back
+MAX_TITLE = 80  # letters, as the app's own title fields allow
+COPIED = " copy"
 log = logging.getLogger("videostudio")
 
 
@@ -54,6 +56,25 @@ def create(name, template, title=None, shape=None):
         (folder / part).mkdir(parents=True)
     write(folder / "storyboard.json", data)
     return folder
+
+
+def copy(name):
+    """Makes a second video from one: its storyboard, recordings and stills, but not the videos made of it."""
+    data, folder = storyboard.read(name)
+    title = f"{data['title'][: MAX_TITLE - len(COPIED)]}{COPIED}"
+    new = PROJECTS / slug(title)
+    try:
+        for part in ("audio", "performances", "build/stills"):
+            if (folder / part).is_dir():
+                shutil.copytree(folder / part, new / part)
+            else:
+                (new / part).mkdir(parents=True)
+        (new / "out").mkdir()
+        write(new / "storyboard.json", data | {"title": title})  # last: it is what makes the folder a video
+    except OSError:
+        shutil.rmtree(new, ignore_errors=True)
+        raise
+    return new
 
 
 def _recordings(data):

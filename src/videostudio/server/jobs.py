@@ -57,6 +57,17 @@ class Jobs:
         """The first job still going that makes one of these, such as a figure."""
         return next((job for job in self._going() if job.quality in qualities), None)
 
+    def listed(self, *qualities):
+        """The jobs making one of these: those still going, in the order they get their turn, and those that
+        failed and haven't been tried again."""
+        latest = {}
+        for job in list(self._jobs.values()):
+            if job.quality in qualities:
+                latest.pop((job.project, job.quality), None)  # so a new try takes its own place in the line
+                latest[job.project, job.quality] = job
+        shown = [job for job in latest.values() if job.state in ("waiting", "running", "failed")]
+        return sorted(shown, key=lambda job: ("running", "waiting", "failed").index(job.state))
+
     def get(self, job_id):
         return self._jobs.get(job_id)
 
