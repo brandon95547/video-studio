@@ -1,5 +1,7 @@
 # 13. A video is edited in one workspace, laid out like an editing suite
 
+**Partly replaced by [ADR 16](0016-a-production-dashboard.md):** the panels' place, the limits and home.
+
 **Context.** The app took a video through six tabs (Script, Sound, Style, Shots, Text, Watch). The owner asked whether
 it should look more like a real production dashboard, clean, with slide-out panels and everything needed in view. A
 review against the UI Bible found tabs used as a sequence, wasted width, no lasting picture or inspector, and a bare

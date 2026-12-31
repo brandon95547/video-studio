@@ -1,0 +1,70 @@
+/* The render drawer: what is being made, waiting and finished, over the right edge of home or a video. */
+@layer components {
+  .drawer {
+    position: fixed;
+    top: var(--appbar);
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(var(--slideout), 100vw);
+    border: 0 solid var(--border);
+    border-left-width: 1px;
+    outline: 0; /* it takes the keyboard when it opens, but is no control itself */
+    background: var(--overlay);
+    box-shadow: var(--shadow-5);
+    animation: from-right var(--slide) var(--ease);
+  }
+  @keyframes from-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  .renders {
+    display: grid;
+    gap: var(--s3);
+  }
+  .renders h3 {
+    color: var(--fg-2);
+    font: 600 14px / 1.2 var(--font);
+  }
+  .renders a {
+    overflow-wrap: anywhere;
+    font: 600 15px / 1.35 var(--font);
+    text-decoration: none;
+  }
+  .renders a:hover {
+    text-decoration: underline;
+  }
+  .job {
+    display: grid;
+    gap: var(--s3);
+    padding: var(--s4);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--r-card);
+    background: var(--raised);
+  }
+  .render-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .render-row > div {
+    min-width: 0;
+  }
+  .render-row p {
+    margin-top: 2px;
+    color: var(--fg-2);
+    font: var(--t-caption);
+  }
+  .render-row p.bad {
+    color: var(--danger-text);
+  }
+  .render-row .btn {
+    flex: none;
+  }
+}

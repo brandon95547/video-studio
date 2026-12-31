@@ -1,3 +1,4 @@
+import RendersButton from '../../shared/renders/RendersButton.jsx';
 import { Choices, SaveState } from '../../shared/ui/controls.jsx';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { Menu } from '../../shared/ui/Menu.jsx';
@@ -30,7 +31,7 @@ function Step({ does, what, icon, keys, onClick }) {
 /** The video's top bar: its title and shape, finding things, and making the video. status: the app's own news. */
 export default function TopBar({ onFind, status }) {
   const { board, change, history, draft, open, videos } = useWorkspace();
-  const { job, make } = videos;
+  const { job, make, renders } = videos;
   const start = (quality) => {
     make(quality);
     open(VIDEOS);
@@ -69,18 +70,7 @@ export default function TopBar({ onFind, status }) {
       <button type="button" className="btn btn-quiet btn-icon" onClick={onFind} aria-label="Find (⌘K)" title="Find  ⌘K">
         <Icon name="search" />
       </button>
-      <span className="badge-anchor">
-        <button
-          type="button"
-          className="btn btn-quiet btn-icon"
-          onClick={() => open(VIDEOS)}
-          aria-label={job ? 'Videos made, one being made now' : 'Videos made'}
-          title="Videos made"
-        >
-          <Icon name="layers" />
-        </button>
-        {job && <span className="badge" aria-hidden="true" />}
-      </span>
+      <RendersButton jobs={renders.jobs} onClick={() => open(VIDEOS)} />
       <span className="split">
         <button type="button" className="btn btn-primary" disabled={Boolean(job)} onClick={() => start('draft')}>
           <Icon name="film" />

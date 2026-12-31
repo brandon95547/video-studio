@@ -100,7 +100,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {library && !inLibrary && <HomePage library={library} />}
+        {library && !inLibrary && <HomePage library={library} actions={actions} drawer={page === 'videos'} />}
       </main>
       {maker}
     </>

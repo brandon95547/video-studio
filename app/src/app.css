@@ -77,6 +77,7 @@
     --slide: 260ms;
     /* Sizes */
     --appbar: 56px;
+    --slideout: 26rem; /* a panel or a drawer over an edge */
     --control: 36px;
   }
   @media (pointer: coarse) {
@@ -534,6 +535,31 @@
     object-fit: cover;
   }
 
+  /* What slides in at an edge: a tool's panel, or the render drawer */
+  .slideout-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+    padding: var(--s4) var(--s4) var(--s3) var(--s5);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .slideout-head div {
+    display: grid;
+    flex: 1;
+    gap: var(--s1);
+  }
+  .slideout-head p {
+    color: var(--fg-2);
+    font: var(--t-small);
+  }
+  .slideout-body {
+    display: grid;
+    align-content: start;
+    gap: var(--s4);
+    overflow-y: auto;
+    padding: var(--s4) var(--s5) var(--s6);
+  }
+
   /* The top bar of every screen */
   .appbar {
     position: relative;
@@ -558,6 +584,20 @@
     width: 1px;
     height: 24px;
     background: var(--border);
+  }
+  /* A dot on a button, for something going on behind it */
+  .badge-anchor {
+    position: relative;
+  }
+  .badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface);
   }
   .brand {
     display: flex;
@@ -635,6 +675,14 @@
   @media (min-width: 40rem) {
     .nav a {
       padding: 0 var(--s3);
+    }
+  }
+  @media (max-width: 22.49rem) {
+    .nav {
+      gap: 0;
+    }
+    .nav a {
+      padding-inline: 6px;
     }
   }
   .nav a:hover {

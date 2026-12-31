@@ -42,12 +42,16 @@ bin/setup-scanner
 Double-click **`Start Video Studio.command`**. It opens <http://localhost:5210>, which answers only this
 computer. Keep its window open while you work. (It also needs Node 22.12 or later.)
 
-**Home** starts a video from a template, and shows your recent videos, characters and scenes.
+**Home** starts a video from a template, and shows your recent videos, characters and scenes. Each card says where its
+video stands: not made yet, draft ready, final ready, changed since, or being made now. Search and sort them above the
+cards. A card's menu can Duplicate the video, with its recordings, or move it to the Trash.
 
-**A video** opens in one workspace, and everything saves by itself:
+**A video** opens in one workspace, and everything saves by itself. **Undo** and **Redo** (⌘Z and ⇧⌘Z) cover every
+edit since you opened it.
 
-- **The picture** of the shot you are on, in the middle. Drop a character on it to put them in the shot. Play, or
-  Space, runs the latest draft from the moment you are at, and it can fill the screen.
+- **The picture** of the shot you are on, in the middle. Drop a character on it to put them in the shot, click one to
+  select them, and drag them to their place. Play, or Space, runs the latest draft from the moment you are at, and it
+  can fill the screen.
 - **The timeline** below it: the shots, and the voice, music, titles and captions over them, with the shape of each
   sound. Click or drag anywhere on it to go to that moment; the marker follows while the draft plays. Select anything
   on it to change it. Drag a shot to move it (or press Alt and an arrow key), and drag its edge to change its length.
@@ -57,9 +61,14 @@ computer. Keep its window open while you work. (It also needs Node 22.12 or late
 - **The tools** down the left open a panel each (keys 1 to 7, Escape to close): **Script** for what is said and what
   happens, **Characters** to drag into a shot, **Scenes**, **Moves** (stand, wave, dance, walk, run, jump, sneak,
   talk with hands and more), **Sound** to record your voice, film your face, use a file, let this Mac read the line or
-  add background music, **Style** for the art style of the whole video, and **Text** for the lettering.
+  add background music, **Style** for the art style of the whole video, and **Text** for the lettering. The picture
+  moves over for an open panel. Drag the edge of a panel or the inspector to change its width.
 - **The top bar** holds the title, the shape (vertical, wide or square), ⌘K to find a shot or a tool, the videos
-  made so far, and **Make draft** (its arrow has **Make final**). Only changed shots are drawn again.
+  made, and **Make draft** (its arrow has **Make final**). Only changed shots are drawn again.
+- **?** lists every key.
+
+**Videos made** opens from the top bar, at home or in a video. It shows what is being made, waiting and finished, with
+Stop and Show in Finder. One video is made at a time.
 
 Older links such as `#/video/name/voice` still open the matching panel.
 

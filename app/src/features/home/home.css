@@ -1,4 +1,4 @@
-/* The home screen: start a video, recent videos, and the library. */
+/* The home screen: start a video, recent videos and the library. */
 @layer screens {
   .home {
     display: grid;
@@ -21,19 +21,19 @@
     font: var(--t-small);
   }
 
-  .starts,
-  .videos {
+  .starts-head {
+    margin-bottom: var(--s3);
+  }
+  .starts {
     display: grid;
-    gap: var(--s4);
+    gap: var(--s2);
   }
   .start {
-    display: grid;
-    grid-template-columns: 76px 1fr;
+    display: flex;
     align-items: center;
-    gap: var(--s4);
+    gap: var(--s3);
     width: 100%;
-    height: 100%;
-    padding: var(--s4);
+    padding: var(--s2) var(--s3);
     border: 1px solid var(--border-subtle);
     border-radius: var(--r-card);
     background: var(--raised);
@@ -45,51 +45,66 @@
   }
   .start strong {
     display: block;
-    margin-bottom: var(--s1);
-    font: 600 16px / 1.3 var(--font);
-  }
-  .start .about {
-    display: block;
-    color: var(--fg-2);
-    font: var(--t-small);
+    font: 600 15px / 1.3 var(--font);
   }
   .start .meta {
-    display: block;
-    margin-top: var(--s2);
     color: var(--fg-muted);
     font: var(--t-caption);
   }
   .start-art {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s1);
-    height: 96px;
-    padding: var(--s2);
-    border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    background: var(--inset);
-  }
-  .start-art i {
-    width: 16px;
-    height: 28px;
-    border-radius: 3px;
-    background: var(--field);
-  }
-  .start-art i.on {
-    background: var(--accent-subtle);
-    outline: 1px solid var(--accent-border);
-  }
-  .start-art.blank i {
     display: grid;
+    flex: none;
     place-items: center;
-    width: 28px;
-    height: 50px;
-    border: 1.5px dashed var(--border-strong);
-    background: transparent;
-    color: var(--fg-muted);
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-ctl);
+    background: var(--accent-subtle);
+    color: var(--accent-text);
   }
 
+  .shelf-tools {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+    gap: var(--s2);
+  }
+  .shelf-tools select {
+    flex: 1 0 auto;
+    width: auto;
+  }
+  .search {
+    position: relative;
+    flex: 100 1 12rem;
+  }
+  .search > .icon {
+    position: absolute;
+    top: 50%;
+    left: var(--s3);
+    color: var(--fg-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .search input {
+    width: 100%;
+    padding-inline: 36px;
+  }
+  .search .btn {
+    position: absolute;
+    top: 50%;
+    right: var(--s1);
+    transform: translateY(-50%);
+  }
+  .show-all {
+    display: grid;
+    justify-items: center;
+    margin-top: var(--s4);
+  }
+
+  .videos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: var(--s4);
+  }
   .video-card {
     position: relative; /* nothing is clipped, so its menu can open past its edge */
     border: 1px solid var(--border-subtle);
@@ -151,6 +166,16 @@
     position: absolute;
     bottom: var(--s2);
   }
+  .video-thumb .stands {
+    top: var(--s2);
+    bottom: auto;
+    left: var(--s2);
+    background: var(--on-picture); /* its color is in the words, so it reads on any picture */
+  }
+  .video-thumb .stands.busy {
+    color: var(--accent-text);
+    font-variant-numeric: tabular-nums;
+  }
   .video-thumb .shape {
     left: var(--s2);
   }
@@ -164,10 +189,11 @@
     padding: var(--s3) var(--s12) var(--s3) var(--s4);
   }
   .video-info strong {
+    display: -webkit-box;
     overflow: hidden;
     font: 600 15px / 1.35 var(--font);
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; /* a copy has the same name, with its last word different */
   }
   .video-info span {
     color: var(--fg-muted);
@@ -213,19 +239,16 @@
   }
 
   @media (min-width: 40rem) {
-    .videos {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .starts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .shelf-tools {
+      flex: 0 1 26rem;
     }
   }
   @media (min-width: 56rem) {
     .home {
       padding: var(--s8) var(--s8) var(--s12);
-    }
-    .starts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .videos {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .library-rows {
       grid-template-columns: 2fr 1fr;

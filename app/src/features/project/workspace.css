@@ -1,8 +1,7 @@
-/* A video's workspace: top bar, tool rail, panel, viewer, timeline, inspector and the videos drawer. */
+/* A video's workspace: top bar, tool rail, panel, viewer, timeline and inspector. */
 @layer screens {
   .workspace {
     --rail: 84px;
-    --slideout: 26rem;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 100dvh;
@@ -74,19 +73,6 @@
   }
   .appbar .shape .choices button {
     min-height: 28px;
-  }
-  .badge-anchor {
-    position: relative;
-  }
-  .badge {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 2px var(--surface);
   }
   .split {
     display: inline-flex;
@@ -292,23 +278,20 @@
     display: none;
   }
 
-  /* The drawer, and a small screen's panel: over the workspace's edge */
-  .slideout,
-  .drawer {
+  /* A small screen's panel: over the workspace's edge */
+  .slideout {
     position: fixed;
     top: var(--appbar);
     bottom: 0;
+    left: 0;
     z-index: 40;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     width: min(var(--slideout), 100vw);
     border: 0 solid var(--border);
+    border-right-width: 1px;
     background: var(--overlay);
     box-shadow: var(--shadow-5);
-  }
-  .slideout {
-    left: 0;
-    border-right-width: 1px;
     transform: translateX(-100%);
     visibility: hidden;
     transition:
@@ -319,39 +302,6 @@
     transform: none;
     visibility: visible;
     transition: transform var(--slide) var(--ease);
-  }
-  .drawer {
-    right: 0;
-    border-left-width: 1px;
-    animation: from-right var(--slide) var(--ease);
-  }
-  @keyframes from-right {
-    from {
-      transform: translateX(100%);
-    }
-  }
-  .slideout-head {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--s3);
-    padding: var(--s4) var(--s4) var(--s3) var(--s5);
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .slideout-head div {
-    display: grid;
-    flex: 1;
-    gap: var(--s1);
-  }
-  .slideout-head p {
-    color: var(--fg-2);
-    font: var(--t-small);
-  }
-  .slideout-body {
-    display: grid;
-    align-content: start;
-    gap: var(--s4);
-    overflow-y: auto;
-    padding: var(--s4) var(--s5) var(--s6);
   }
   .slideout-body > .group {
     padding-top: var(--s4);
@@ -614,15 +564,7 @@
     font: var(--t-caption);
   }
 
-  /* Videos drawer */
-  .job {
-    display: grid;
-    gap: var(--s3);
-    padding: var(--s4);
-    border: 1px solid var(--accent-border);
-    border-radius: var(--r-card);
-    background: var(--raised);
-  }
+  /* The draft and the final, in the render drawer */
   .made {
     display: grid;
     grid-template-columns: 112px 1fr;
@@ -731,9 +673,6 @@
     .inspector {
       border-top: 0;
       border-left: 1px solid var(--border-subtle);
-    }
-    .drawer {
-      width: var(--slideout);
     }
 
     /* An open panel has its own column, so the picture moves over. */

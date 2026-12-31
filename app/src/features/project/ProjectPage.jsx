@@ -96,7 +96,7 @@ function Project({ name, step, first, library, status }) {
       if (e.key === '?' && !asking) setAsked('keys');
       const tool = TOOLS[Number(e.key) - 1];
       if (tool) open(tool[0]);
-      else if (e.key === 'Escape' && place && !asking) close();
+      else if (e.key === 'Escape' && panel && !asking) close();
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
