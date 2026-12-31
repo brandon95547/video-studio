@@ -3,6 +3,7 @@ import { clock } from '../../shared/names.js';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { addMember, MAX_CAST, shotAt, shotName } from './board.js';
 import { useNow } from './playback.js';
+import Cast from './Cast.jsx';
 import { Still } from './stills.jsx';
 import { useWorkspace } from './workspace.js';
 import './viewer.css';
@@ -70,7 +71,7 @@ export default function Viewer() {
   };
   return (
     <div className="viewer" ref={viewer}>
-      {/* The whole stage takes a dropped character, so the part a panel leaves showing is enough. */}
+      {/* The whole stage takes a dropped character, so it is enough to let go near the picture. */}
       <div
         className={`stage ${drawing ? 'is-waiting' : ''} ${over ? 'drop-ok' : ''}`}
         aria-busy={drawing}
@@ -95,6 +96,7 @@ export default function Viewer() {
                   alt={[shot.title, shot.line].filter(Boolean).join('. ')}
                 />
               )}
+              <Cast />
             </>
           )}
           {over && <span className="drop-hint">Drop to put them in this shot</span>}

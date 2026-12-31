@@ -47,7 +47,7 @@ function Source({ icon, title, about, disabled, onClick, file }) {
 
 /** Gives the shot on screen a voice, a song or a face, and the whole video its music. */
 export default function SoundPanel() {
-  const { name, board, change, shot, select, library, hear } = useWorkspace();
+  const { name, board, change, shot, select, inspect, library, hear } = useWorkspace();
   const at = board.shots.indexOf(shot);
   const [voice, setVoice] = useState(
     () => (library.voices.find((v) => v.name === 'Samantha') ?? library.voices[0])?.name ?? '',
@@ -151,7 +151,7 @@ export default function SoundPanel() {
         {shot.audio && (
           <p className="hint">
             The recording is on the Voice track.{' '}
-            <button type="button" className="link" onClick={() => select({ kind: 'voice', shot: shot.id })}>
+            <button type="button" className="link" onClick={() => inspect({ kind: 'voice', shot: shot.id })}>
               Select it
             </button>{' '}
             to choose who performs it, or to remove it.
@@ -165,7 +165,7 @@ export default function SoundPanel() {
           {board.music && (
             <p className="hint">
               {board.music.name || board.music.file} is on the Music track.{' '}
-              <button type="button" className="link" onClick={() => select({ kind: 'music', shot: shot.id })}>
+              <button type="button" className="link" onClick={() => inspect({ kind: 'music', shot: shot.id })}>
                 Select it
               </button>{' '}
               for its volume and start.

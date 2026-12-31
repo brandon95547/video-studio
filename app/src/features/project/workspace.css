@@ -1,9 +1,8 @@
-/* A video's workspace: top bar, tool rail, slide-out panel, viewer, timeline, inspector and the videos drawer. */
+/* A video's workspace: top bar, tool rail, panel, viewer, timeline, inspector and the videos drawer. */
 @layer screens {
   .workspace {
-    --rail: 72px;
+    --rail: 84px;
     --slideout: 26rem;
-    --inspector: 22rem;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 100dvh;
@@ -27,12 +26,36 @@
   .appbar .shape .choices {
     flex-wrap: nowrap;
   }
+  /* On a phone it fills what the bar's first row has left */
   .title-input {
-    width: 16ch;
-    min-width: 0;
+    flex: 1 1 calc(100vw - 14.5rem); /* on a phone, the first row but for undo and redo */
+    width: 24ch;
+    max-width: 100%;
+    min-width: 5rem;
+    text-overflow: ellipsis;
     border-color: transparent;
     background: transparent;
     font: 600 16px / 1 var(--font);
+  }
+  @media (max-width: 39.99rem) {
+    .appbar .save-state .word {
+      position: absolute; /* the check mark says it; the title needs the room */
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  @media (min-width: 40rem) {
+    .title-input {
+      flex: 0 1 auto;
+      field-sizing: content; /* as long as the title, while the bar has room */
+    }
+    @supports (field-sizing: content) {
+      .title-input {
+        width: auto;
+      }
+    }
   }
   input.title-input:hover {
     border-color: var(--border);
@@ -102,14 +125,13 @@
     justify-items: center;
     align-content: center;
     gap: var(--s1);
-    width: 64px;
+    width: 76px;
     height: 56px;
     border: 0;
     border-radius: 10px;
     background: none;
     color: var(--fg-2);
     font: 500 13px / 1 var(--font);
-    letter-spacing: -0.02em;
   }
   .rail button:hover {
     background: var(--hover);
@@ -118,6 +140,10 @@
   .rail button[aria-expanded='true'] {
     background: var(--accent-subtle);
     color: var(--accent-text);
+  }
+  /* A list of keys is no use to fingers */
+  .rail .rail-keys {
+    display: none;
   }
   .center {
     position: relative;
@@ -261,7 +287,12 @@
     font: var(--t-caption);
   }
 
-  /* Slide-out panel and drawer: over the workspace's edge, never pushing it */
+  /* The line between a side pane and the middle: 1px to see, 9px to take. Not for fingers. */
+  .divider {
+    display: none;
+  }
+
+  /* The drawer, and a small screen's panel: over the workspace's edge */
   .slideout,
   .drawer {
     position: fixed;
@@ -369,6 +400,7 @@
     font: 600 13px / 1 var(--font);
   }
   .script-shot-head .muted {
+    flex: none;
     margin-left: auto;
     font: var(--t-caption);
   }
@@ -617,6 +649,27 @@
     font: 600 15px / 1.2 var(--font);
   }
 
+  /* The list of shortcuts */
+  .shortcuts {
+    display: grid;
+    margin: 0;
+  }
+  .shortcuts div {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s3);
+    min-height: 36px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .shortcuts dt {
+    display: flex;
+    gap: var(--s1);
+  }
+  .shortcuts dd {
+    margin: 0;
+  }
+
   /* ⌘K */
   .finder-list {
     max-height: 18rem;
@@ -654,11 +707,10 @@
       overflow: hidden;
     }
     .ws {
-      grid-template-columns: var(--rail) minmax(0, 1fr) var(--inspector);
+      grid-template-columns: var(--rail) minmax(0, 1fr) minmax(18rem, var(--inspector));
       min-height: 0;
     }
     .rail {
-      z-index: 50; /* panels slide out from under it */
       flex-direction: column;
       align-items: center;
       padding: var(--s2) 0;
@@ -680,12 +732,82 @@
       border-top: 0;
       border-left: 1px solid var(--border-subtle);
     }
-    .slideout {
-      left: var(--rail);
-    }
-    .slideout,
     .drawer {
       width: var(--slideout);
+    }
+
+    /* An open panel has its own column, so the picture moves over. */
+    .slideout {
+      position: relative;
+      inset: auto;
+      z-index: auto;
+      display: none;
+      width: auto;
+      min-height: 0;
+      background: var(--surface);
+      box-shadow: none;
+    }
+    .slideout.open {
+      display: grid;
+    }
+    .has-panel {
+      grid-template-columns: var(--rail) minmax(18rem, var(--panel)) minmax(20rem, 1fr);
+    }
+  }
+
+  /* No room for both: a panel takes the inspector's place until something is selected (panes.js knows this width). */
+  @media (min-width: 64rem) and (max-width: 86.99rem) {
+    .has-panel .right > :not(.drawer) {
+      display: none;
+    }
+    .has-panel .right {
+      width: 0;
+      grid-area: 1 / 3;
+    }
+    .has-panel .center {
+      grid-area: 1 / 3;
+    }
+  }
+  @media (min-width: 87rem) {
+    .has-panel {
+      grid-template-columns:
+        var(--rail) minmax(18rem, var(--panel)) minmax(30rem, 1fr)
+        minmax(18rem, var(--inspector));
+    }
+  }
+  @media (min-width: 64rem) and (hover: hover) {
+    .rail .rail-keys {
+      display: grid;
+      margin-top: auto;
+    }
+    .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 20;
+      display: block;
+      width: 9px;
+      cursor: col-resize;
+      touch-action: none;
+    }
+    .divider.at-left {
+      right: -5px;
+    }
+    .divider.at-right {
+      left: -4px;
+    }
+    .divider::before {
+      content: '';
+      position: absolute;
+      inset: 0 3px;
+    }
+    .divider:focus-visible {
+      outline: 0; /* the line itself lights up */
+    }
+    .divider:hover::before,
+    .divider:focus-visible::before,
+    .divider:active::before {
+      background: var(--accent);
     }
   }
 }

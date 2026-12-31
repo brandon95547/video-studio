@@ -63,9 +63,7 @@ export default function MemberInspector() {
       <Group title="Where">
         <Slider
           label="Place, left to right"
-          min={-2}
-          max={2}
-          step={0.1}
+          {...edit.PLACE}
           value={member.position?.[0] ?? 0}
           show={across}
           onChange={(x) => set('position')([x, member.position?.[1] ?? 0])}
@@ -73,9 +71,7 @@ export default function MemberInspector() {
         {member.to && (
           <Slider
             label="Goes to, left to right"
-            min={-2}
-            max={2}
-            step={0.1}
+            {...edit.PLACE}
             value={member.to[0]}
             show={across}
             onChange={(x) => set('to')([x, member.to[1]])}

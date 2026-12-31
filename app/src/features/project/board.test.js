@@ -174,3 +174,19 @@ describe('time', () => {
     expect(b.trimShot(recorded, 'hello', 9)).toBe(recorded);
   });
 });
+
+describe('moving someone in the picture', () => {
+  const walking = () => b.editMember(board(), 'hello', 0, { position: [0.5, -1], to: [1.6, 0] });
+
+  test('they and the place they go to move together', () => {
+    const [milo] = b.moveMember(walking(), 'hello', 0, -0.7).shots[0].cast;
+    expect(milo).toMatchObject({ position: [-0.2, -1], to: [0.9, 0] });
+    expect(b.moveMember(board(), 'hello', 1, 0.3).shots[0].cast[1]).toEqual({ character: 'nova', position: [0.3, 0] });
+  });
+
+  test('neither leaves the stage', () => {
+    expect(b.shiftOf(walking().shots[0].cast[0], 3)).toBe(0.4);
+    const still = walking();
+    expect(b.moveMember(still, 'hello', 0, 0.02)).toBe(still);
+  });
+});

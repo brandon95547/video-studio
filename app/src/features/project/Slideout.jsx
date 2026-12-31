@@ -3,10 +3,10 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { TOOLS } from './workspace.js';
 
 /**
- * The panel that slides out over the left of the workspace. It keeps showing its tool while it slides away,
- * and loads each tool the first time it opens.
+ * The open tool's panel, beside the rail. On a wide screen it moves the picture over; on a small one it slides over
+ * it, and keeps showing its tool while it slides away. Each tool loads the first time it opens. children: its divider.
  */
-export default function Slideout({ panel, onClose }) {
+export default function Slideout({ panel, onClose, children }) {
   const [shown, setShown] = useState(panel);
   if (panel && panel !== shown) setShown(panel);
   const tool = TOOLS.find(([key]) => key === shown);
@@ -27,6 +27,7 @@ export default function Slideout({ panel, onClose }) {
           <Suspense fallback={<div className="slideout-body" />}>
             <Panel />
           </Suspense>
+          {children}
         </>
       )}
     </aside>

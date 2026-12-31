@@ -116,7 +116,7 @@ export function SaveState({ busy, error }) {
   return (
     <span className={`save-state ${error ? 'bad' : ''}`} role="status">
       {!error && !busy && <Icon name="check" />}
-      {error || (busy ? 'Saving…' : 'Saved')}
+      {error || <span className="word">{busy ? 'Saving…' : 'Saved'}</span>}
     </span>
   );
 }

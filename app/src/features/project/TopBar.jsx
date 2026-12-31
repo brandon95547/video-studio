@@ -9,9 +9,27 @@ const SHAPES = [
   ['square', 'Square'],
 ];
 
+/** Undo or Redo, naming what it will undo or redo. what: nothing when there is nothing to. */
+function Step({ does, what, icon, keys, onClick }) {
+  const label = what ? `${does} ${what}` : `Nothing to ${does.toLowerCase()}`;
+  return (
+    <button
+      type="button"
+      className="btn btn-quiet btn-icon"
+      disabled={!what}
+      onClick={onClick}
+      aria-label={label}
+      aria-keyshortcuts={keys === '⌘Z' ? 'Meta+Z' : 'Shift+Meta+Z'}
+      title={what ? `${label}  ${keys}` : label}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
 /** The video's top bar: its title and shape, finding things, and making the video. status: the app's own news. */
 export default function TopBar({ onFind, status }) {
-  const { board, change, draft, open, videos } = useWorkspace();
+  const { board, change, history, draft, open, videos } = useWorkspace();
   const { job, make } = videos;
   const start = (quality) => {
     make(quality);
@@ -35,6 +53,8 @@ export default function TopBar({ onFind, status }) {
         onChange={(e) => change((b) => ({ ...b, title: e.target.value }))}
       />
       <SaveState {...draft} />
+      <Step does="Undo" what={history.undo} icon="undo" keys="⌘Z" onClick={() => history.go('past')} />
+      <Step does="Redo" what={history.redo} icon="redo" keys="⇧⌘Z" onClick={() => history.go('future')} />
       <span className="spacer" />
       {status}
       <div className="shape">

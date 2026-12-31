@@ -5,7 +5,7 @@ import { Body } from './Parts.jsx';
 
 /** The lettering of every title and caption. Each title and the captions are changed in the inspector. */
 export default function TextPanel() {
-  const { board, change, shot, select } = useWorkspace();
+  const { board, change, shot, inspect } = useWorkspace();
   const at = board.shots.indexOf(shot);
   const text = textOf(board);
   const set = (key) => (value) => change((b) => editText(b, { [key]: value }));
@@ -19,7 +19,7 @@ export default function TextPanel() {
         {shot.title?.trim() ? (
           <p className="hint">Shot {at + 1} has a title. Select it on the Titles track to change it.</p>
         ) : (
-          <Button icon="plus" onClick={() => select({ kind: 'title', shot: shot.id })}>
+          <Button icon="plus" onClick={() => inspect({ kind: 'title', shot: shot.id })}>
             Add a title to shot {at + 1}
           </Button>
         )}
@@ -28,7 +28,7 @@ export default function TextPanel() {
         <div className="group-head">Captions</div>
         <p className="hint">
           Captions come from the script.{' '}
-          <button type="button" className="link" onClick={() => select({ kind: 'captions', shot: shot.id })}>
+          <button type="button" className="link" onClick={() => inspect({ kind: 'captions', shot: shot.id })}>
             Choose how they show
           </button>
           .

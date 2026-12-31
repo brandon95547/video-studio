@@ -44,6 +44,41 @@
     position: absolute;
     inset: 0;
   }
+  /* A character in the picture: unseen until it is pointed at, chosen or dragged */
+  .figure {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-row);
+    background: none;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .figure:hover {
+    box-shadow: 0 0 0 1px var(--on-accent);
+  }
+  .figure[aria-pressed='true'],
+  .figure.dragged {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .figure.dragged {
+    background: var(--accent-subtle);
+    cursor: grabbing;
+  }
+  .figure-note {
+    position: absolute;
+    bottom: var(--s2);
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - var(--s4));
+    transform: translateX(-50%);
+    padding: var(--s2) var(--s3);
+    border-radius: var(--r-ctl);
+    background: var(--on-picture);
+    font: var(--t-caption);
+    text-align: center;
+    pointer-events: none;
+  }
   .drop-hint {
     position: absolute;
     inset: 0;
@@ -67,6 +102,7 @@
     height: 48px;
   }
   .controls .play {
+    flex: none;
     border-radius: 50%;
     background: var(--fg);
     color: var(--canvas);

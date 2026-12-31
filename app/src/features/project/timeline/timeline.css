@@ -1,6 +1,7 @@
 /* The timeline: the video laid out in time. */
 @layer screens {
   .timeline {
+    container: timeline / inline-size;
     display: grid;
     grid-template-rows: 44px auto;
     border-top: 1px solid var(--border-subtle);
@@ -252,10 +253,13 @@
     background: var(--accent);
   }
 
-  @media (min-width: 48rem) {
+  /* By the timeline's own width: an open panel takes some of the window's. */
+  @container timeline (min-width: 48rem) {
     .timeline-bar .hint {
       display: inline;
     }
+  }
+  @media (min-width: 48rem) {
     .zoom {
       margin-left: var(--s3);
     }

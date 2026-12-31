@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { words } from '../../../shared/names.js';
 import { libraryPicture } from '../../../shared/pictures.js';
 import { Button, Choices, Select, Slider } from '../../../shared/ui/controls.jsx';
-import { Confirm } from '../../../shared/ui/Dialog.jsx';
 import { Icon } from '../../../shared/ui/Icon.jsx';
 import * as edit from '../board.js';
 import { useWorkspace } from '../workspace.js';
@@ -13,18 +11,10 @@ const named = (items) => Object.entries(items).map(([key]) => [key, nameOf(items
 
 export default function ShotInspector() {
   const { board, change, shot, select, library, heard } = useWorkspace();
-  const [confirm, setConfirm] = useState(null);
   const at = board.shots.indexOf(shot);
   const set = (key) => (value) => change((b) => edit.editShot(b, shot.id, { [key]: value }));
   const moveOf = (action) => edit.ACTIONS.find(([key]) => key === action)?.[1] ?? library.moves[action]?.name;
   const moodOf = (mood) => edit.MOODS.find(([key]) => key === mood)?.[1];
-  const remove = () =>
-    setConfirm({
-      title: `Delete shot ${at + 1}?`,
-      text: 'Its words and its recording are deleted too.',
-      label: 'Delete shot',
-      run: async () => change((b) => edit.removeShot(b, shot.id)),
-    });
   return (
     <Frame
       where={`Shot ${at + 1} of ${board.shots.length}`}
@@ -35,7 +25,12 @@ export default function ShotInspector() {
         </>
       }
       foot={
-        <Button kind="danger" icon="trash" disabled={board.shots.length === 1} onClick={remove}>
+        <Button
+          kind="danger"
+          icon="trash"
+          disabled={board.shots.length === 1}
+          onClick={() => change((b) => edit.removeShot(b, shot.id))}
+        >
           Delete shot
         </Button>
       }
@@ -83,7 +78,6 @@ export default function ShotInspector() {
           </p>
         )}
       </Group>
-      {confirm && <Confirm action={confirm} onClose={() => setConfirm(null)} />}
     </Frame>
   );
 }

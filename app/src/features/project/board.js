@@ -49,6 +49,8 @@ export const TITLE_PLACES = [
   ['top', 'Top'],
   ['center', 'Center'],
 ];
+const tenth = (meters) => Math.round(meters * 10) / 10;
+
 /** The art style of the video. The server has the same default (storyboard.py). */
 export const styleOf = (board) => board.style ?? '3d';
 
@@ -72,6 +74,27 @@ export const editMusic = (board, edit) => ({
 });
 
 export const removeMusic = (board) => ({ ...board, music: null });
+
+/** Where a character can stand, in meters from the middle, left to right. */
+export const PLACE = { min: -2, max: 2, step: 0.1 };
+
+/** How far a character can really be moved sideways when asked for `by`: they and where they go stay on the stage. */
+export function shiftOf(member, by) {
+  const places = [member.position?.[0] ?? 0, ...(member.to ? [member.to[0]] : [])];
+  const least = Math.min(0, PLACE.min - Math.min(...places));
+  const most = Math.max(0, PLACE.max - Math.max(...places));
+  return tenth(Math.min(most, Math.max(least, by)));
+}
+
+/** Moves a character sideways, and the place they go to with them. */
+export function moveMember(board, id, index, by) {
+  const member = board.shots.find((s) => s.id === id).cast[index];
+  const shift = shiftOf(member, by);
+  if (!shift) return board;
+  const moved = ([x, y]) => [tenth(x + shift), y];
+  const to = member.to ? { to: moved(member.to) } : {};
+  return editMember(board, id, index, { position: moved(member.position ?? [0, 0]), ...to });
+}
 
 export const MAX_CAST = 3;
 export const SILENT_SECONDS = 3;
@@ -103,7 +126,7 @@ export const editMember = (board, id, index, edit) =>
 export function setAction(board, id, index, action, moves) {
   const member = board.shots.find((s) => s.id === id).cast[index];
   const [x, y] = member.position ?? [0, 0];
-  const across = Math.round((x > 0 ? x - 2 : x + 2) * 10) / 10;
+  const across = tenth(x > 0 ? x - 2 : x + 2);
   const to = moves[action]?.travel ? (member.to ?? [across, y]) : null;
   return editMember(board, id, index, { action, to });
 }
