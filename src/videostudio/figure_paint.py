@@ -36,6 +36,12 @@ def project(points, size):
     return np.stack([x, y], 1), depth
 
 
+def unproject(spots, depth, size):
+    """The points of the figure that fall on these spots of the picture, all as deep in the figure: project, undone."""
+    far = (depth + DISTANCE) * np.tan(FOV / 2) / (0.5 * size)
+    return np.column_stack([(size / 2 - spots) * far, np.full(len(spots), depth)])
+
+
 def _triangles(corners, size):
     """Every pixel inside each triangle: (triangle, row, column, three weights), on a size × size grid."""
     out = []

@@ -2,9 +2,10 @@
 
 The figure is one solid shape, so where its joints are is a guess: the skeleton is stretched to the figure's
 height, its neck put where the shape is narrowest, its legs where it splits in two near the floor, and each arm
-where a gap parts it from the body, or without one, out to the widest point below the neck. Each part of the shape
-then follows the bones nearest it, but everything above the neck follows the head alone: ears and headphones can
-reach as far out as the hands.
+where a gap parts it from the body, or without one, out to the widest point below the neck. An arm that was cut free
+of the body when the figure was made (figure_arms.py) comes with its gap, which is too thin to be found here. Each
+part of the shape then follows the bones nearest it, but everything above the neck follows the head alone: ears and
+headphones can reach as far out as the hands.
 """
 
 import bpy
@@ -56,11 +57,11 @@ def _legs(points, tall):
     return 0.07 * tall, -0.07 * tall, False
 
 
-def _arm(points, neck, middle, side):
+def _arm(points, neck, middle, side, cut):
     """An arm's joints, and where the gap beside it is: [(high, across)], from the hand up.
 
     The joints are its shoulder, elbow and hand, as (across, deep, high). Side is 1 for the figure's left, -1 for
-    its right.
+    its right. cut is the gap it was given when it was cut free, if it was.
     """
     out = (points[:, 0] - middle) * side
     body = (points[:, 2] > 0.4 * neck) & (points[:, 2] < 0.95 * neck)
@@ -70,7 +71,12 @@ def _arm(points, neck, middle, side):
         (middle + side * x / 0.56 * reach, depth, z / NECK * neck) for x, z in ((0.33, 1.12), (0.5, 0.83), (0.56, 0.54))
     ]
     found, gap = [], []
-    for z in np.linspace(0.2, 0.75, 23) * neck:
+    for z, across in cut:
+        arm = points[(np.abs(points[:, 2] - z) < 0.02 * neck) & (out > (across - middle) * side)]
+        if len(arm):
+            found.append((float(np.median(arm[:, 0])), float(np.median(arm[:, 1])), z))
+            gap.append((z, across))
+    for z in np.linspace(0.2, 0.75, 23) * neck if not cut else ():
         near = np.abs(points[:, 2] - z) < 0.02 * neck
         across = np.sort(out[near & (out > 0.4 * reach)])  # nearer the middle, a gap is only a hole in the shape
         wide = np.diff(across)
@@ -86,14 +92,17 @@ def _arm(points, neck, middle, side):
     return [shoulder, min(found, key=lambda at: abs(at[2] - halfway)), hand], gap
 
 
-def _bones(points, tall):
+def _bones(points, tall, cuts):
     """The drawn skeleton, stretched to the figure: {bone: (start, end, parent)}, its neck, and the gap by each arm."""
     neck = _neck(points, tall)
     up, head_up = neck / NECK, (tall - neck) / (REFERENCE - NECK)
     left, right, split = _legs(points, tall)
     chest = _band(points, 0.4 * neck, 0.95 * neck)
     middle = float(np.median(_band(points, 0.8 * neck, 0.95 * neck)[:, 0])) if len(chest) else 0.0
-    arms = {"L": _arm(points, neck, middle, 1), "R": _arm(points, neck, middle, -1)}
+    arms = {
+        side: _arm(points, neck, middle, sign, [(z * tall, x * tall) for z, x in cuts.get(side, ())])
+        for side, sign in (("L", 1), ("R", -1))
+    }
     depth = float(np.median(chest[:, 1])) if len(chest) else 0.0
     made = {}
     for name, (start, end, parent) in character.BONES.items():
@@ -158,8 +167,8 @@ def _follow(points, bones, names):
 def _in_arm(points, gap, side):
     """How far each point belongs to the arm, 0 to 1: sharply beside the gap, and more gradually up to the shoulder."""
     high, across = np.array(gap).T
-    slope, start = np.polyfit(high, across, 1)
-    line = np.where(points[:, 2] > high[-1], start + slope * points[:, 2], np.interp(points[:, 2], high, across))
+    slope = np.polyfit(high, across, 1)[0]
+    line = np.interp(points[:, 2], high, across) + slope * np.maximum(points[:, 2] - high[-1], 0)
     blend = np.maximum(points[:, 2] - high[-1], 1e-4)
     share = np.clip((points[:, 0] - line) * (1 if side == "L" else -1) / blend + 0.5, 0, 1)
     return np.where(points[:, 2] < high[0] - (high[-1] - high[0]) / 2, 0, share)  # under the hand is a foot
@@ -187,10 +196,13 @@ def _weigh(part, rig, bones, neck, tall, gaps):
     part.modifiers.new("skeleton", "ARMATURE").object = rig
 
 
-def fit(root, parts, tall):
-    """Puts a skeleton in the figure and holds its feet. Returns (skeleton, moves.Body, legs apart)."""
+def fit(root, parts, tall, cuts):
+    """Puts a skeleton in the figure and holds its feet. Returns (skeleton, moves.Body, legs apart).
+
+    cuts are the gaps of the arms that were cut free of the body: {"L" or "R": [(high, across)]}, from the hand up, as
+    parts of the figure's height."""
     bpy.context.view_layer.update()
-    bones, split, neck, gaps = _bones(np.concatenate([_points(p, root) for p in parts]), tall)
+    bones, split, neck, gaps = _bones(np.concatenate([_points(p, root) for p in parts]), tall, cuts)
     rig = _skeleton(root, bones)
     bpy.context.view_layer.update()
     for part in parts:

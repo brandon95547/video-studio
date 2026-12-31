@@ -3,8 +3,10 @@
 It stands where the shot puts it, breathes and sways as a whole, and dances with its hips' swing.
 """
 
+import json
 import math
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
@@ -36,6 +38,12 @@ def load(path):
     for part in parts:
         part.matrix_world.translation -= middle
     return parts, high - low
+
+
+def _cuts(path):
+    """Where the figure's arms were cut free of its body when it was made. An older figure has no such file."""
+    cuts = Path(path).with_name("arms.json")
+    return json.loads(cuts.read_text()) if cuts.is_file() else {}
 
 
 @dataclass
@@ -99,5 +107,5 @@ def build(spec, at=(0, 0), turn=0.0):
         part.scale *= tall / size.z
     if not spec.get("skeleton"):
         return Figure(root, pivot, tall)
-    skeleton, body, _ = figure_rig.fit(root, parts, tall)
+    skeleton, body, _ = figure_rig.fit(root, parts, tall, _cuts(spec["figurePath"]))
     return Figure(root, pivot, tall, skeleton, body, WAVE)

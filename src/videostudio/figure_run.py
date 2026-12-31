@@ -3,12 +3,13 @@
     python figure_run.py PICTURE FOLDER
     python figure_run.py --fetch          downloads the models, for bin/setup-pictures: a figure is made offline
 
-Writes FOLDER/figure.glb and FOLDER/picture.png (the picture without its background). The front of the figure
-is painted from the full picture (figure_paint.py), since the tool sees it small, and the back and sides from the
-front's colors (figure_hidden.py). Says each stage on its own line as it starts, `stage NAME`, so the studio can
-show how far along it is.
+Writes FOLDER/figure.glb, FOLDER/picture.png (the picture without its background) and FOLDER/arms.json (where arms
+held against the body were cut free of it, figure_arms.py). The front of the figure is painted from the full picture
+(figure_paint.py), since the tool sees it small, and the back and sides from the front's colors (figure_hidden.py).
+Says each stage on its own line as it starts, `stage NAME`, so the studio can show how far along it is.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -37,6 +38,7 @@ def main(picture, folder):
     from PIL import Image
     from sf3d.utils import remove_background, resize_foreground
 
+    from videostudio import figure_arms
     from videostudio.figure_paint import paint
 
     torch.set_num_threads(max(1, (torch.get_num_threads() * 3) // 4))  # leaves room for the rest of the Mac
@@ -61,6 +63,8 @@ def main(picture, folder):
         mesh, _ = model.run_image(image, bake_resolution=1024, remesh="none", vertex_count=-1)
 
     say("front")
+    gaps = figure_arms.cut(mesh, figure_arms.find(image), image.width)
+    (folder / "arms.json").write_text(json.dumps(gaps))
     paint(mesh, image)
 
     say("save")
