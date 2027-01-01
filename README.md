@@ -149,7 +149,7 @@ out at the end.
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
-| `src/videostudio/figures.py`, `figure_run.py`, `figure_arms.py`, `figure_paint.py`, `figure_hidden.py`, `figure_camera.py`, `blender/figures.py`, `figure_rig.py` | Characters from a picture: making the figure, freeing arms pressed to the body, painting it, putting it in shots, and the rough skeleton |
+| `src/videostudio/figures.py`, `figure_run.py`, `figure_arms.py`, `figure_paint.py`, `figure_hidden.py`, `figure_camera.py`, `figure_split.py`, `figure_joints.py`, `blender/figures.py`, `figure_rig.py` | Characters from a picture: making the figure, freeing arms pressed to the body, painting it, putting it in shots, guessing its joints and splitting its points between arm and body, and the rough skeleton |
 | `src/videostudio/blender/web_model.py`, `app/src/features/library/ModelView.jsx` | A light copy of each character's model, and the 3D view that shows it on its page |
 | `src/videostudio/scans.py`, `scan_cut.py`, `blender/scan_body.py`, `tools/scanner/` | Avatars: frames, cut-outs, the scan, and the head put on a body |
 | `src/videostudio/stages.py` | Long work in stages: its progress bar, and the programs it runs |

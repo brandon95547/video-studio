@@ -56,8 +56,15 @@ up to the armpit. `cut()` then opens a thin groove along that line, from front t
 colored from the picture, so the arm hangs from its shoulder alone. Only a line clearer than its surroundings is
 used; an arm with background beside it is already free, and is left alone. Where each cut went is kept beside the
 figure (`arms.json`, in `library/figures`), and the skeleton splits arm from body along the same line on the
-picture, so points at any depth are divided alike. `figure_camera.py` holds Stable Fast 3D's fixed camera (shared
-with `figure_paint.py`), which is what puts the line and the shape in the same place.
+picture, so points at any depth are divided alike (`figure_split.py` also splits an arm that already stood
+apart, along its gap). `figure_camera.py` holds Stable Fast 3D's fixed camera (shared with `figure_paint.py`),
+which is what puts the line and the shape in the same place. The groove's walls read their colors from a band
+added under the paint, and the tool's normal map is moved up by the same band (flat beside the walls), so soft
+shading stays smooth. The groove is wide enough that drawn ink lines hold along the whole slit at draft size:
+narrower, the tunnel showed through in sections and the ink broke into dashes. The arm joints follow the cut:
+the hand is its lowest point and the shoulder sits above the armpit it reaches, so a joint is never left with no
+length. A real person's head is only a little wider than their neck, where a drawn character's is much wider, so
+when no slice is clearly narrower than both, the skeleton's neck is the narrowest slice above its guessed place.
 
 **Limits.** The back is a likely one, not a true one: it has the picture's colors but no pattern, pocket or hair of its
 own, and a color that covers much of the head's edge can reach too far round. An arm held against the body in the

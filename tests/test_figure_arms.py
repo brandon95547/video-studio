@@ -14,8 +14,10 @@ SIZE = 1000
 SHIRT, CREASE = (90, 120, 150, 255), (50, 65, 85, 255)
 
 
-def drawn(arms="pressed"):
-    """A person 800 pixels tall, seen from the front, with their arms against the body, away from it, or in a robe."""
+def drawn(arms="pressed", tall=0):
+    """A person 800 pixels tall, seen from the front, with their arms against the body, away from it, or in a robe.
+
+    tall stretches the body and arms by that many pixels."""
     picture = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     pen = ImageDraw.Draw(picture)
     pen.ellipse((440, 100, 560, 240), (200, 150, 120, 255))
@@ -23,14 +25,14 @@ def drawn(arms="pressed"):
     if arms == "robe":
         pen.polygon([(400, 260), (600, 260), (680, 900), (320, 900)], SHIRT)
         return picture
-    pen.rectangle((410, 260, 590, 600), SHIRT)
+    pen.rectangle((410, 260, 590, 600 + tall), SHIRT)
     for left, right in ((410, 495), (505, 590)):
-        pen.rectangle((left, 600, right, 900), (60, 60, 80, 255))
+        pen.rectangle((left, 600 + tall, right, 900), (60, 60, 80, 255))
     away = 50 if arms == "free" else 0
     for left, right, edge in ((355 - away, 410 - away, 410), (590 + away, 645 + away, 590)):
-        pen.rectangle((left, 270, right, 620), SHIRT)
+        pen.rectangle((left, 270, right, 620 + tall), SHIRT)
         if arms == "pressed":
-            pen.line((edge, 320, edge, 620), CREASE, 5)
+            pen.line((edge, 320, edge, 620 + tall), CREASE, 5)
         else:
             pen.rectangle((min(left, edge), 260, max(right, edge), 310), SHIRT)
     return picture
@@ -44,6 +46,12 @@ def test_the_line_beside_a_pressed_arm_is_found_up_to_the_armpit():
         beside = down < 610  # above the fingertips, where the line comes in from outside
         assert np.abs(across - edge)[beside].max() < 12
         assert 600 < down[0] < 640 and 300 < down[-1] < 420 and (np.diff(down) < 0).all()
+
+
+@pytest.mark.parametrize("tall", [0, 4, 11])  # heights that put the armpit between and on the line's sampled spots
+def test_the_armpit_ends_the_line_just_once(tall):
+    for line in figure_arms.find(drawn(tall=tall)).values():
+        assert np.linalg.norm(np.diff(np.array(line), axis=0), axis=1).min() > 0
 
 
 @pytest.mark.parametrize("arms", ["free", "robe"])
@@ -103,6 +111,28 @@ def test_a_groove_goes_right_through_and_leaves_the_shape_closed():
     assert abs(high[-1] - 0.65 / 0.9) < 0.02 and np.allclose(across[1:], -0.05 / 0.9, atol=0.01)
     assert across[0] < across[1] - 0.01 and high[0] < high[1] - 0.01  # the outside point sits out and below the hand
     assert mesh.visual.uv.min() >= 0 and mesh.visual.uv.max() <= 1
+
+
+def test_a_line_whose_armpit_is_given_twice_still_cuts_cleanly():
+    mesh = Box()
+    line = up_the_middle(-0.5, 0.2)
+    cuts = figure_arms.cut(mesh, {"R": [*line, line[-1]]}, SIZE)
+    assert "R" in cuts and closed(mesh)
+    assert np.isfinite(mesh.vertices).all() and np.isfinite(mesh.visual.uv).all()
+    kept = np.array(cuts["R"]["line"])
+    assert np.linalg.norm(np.diff(kept, axis=0), axis=1).min() > 0
+
+
+def test_the_normal_map_moves_with_the_figures_paint():
+    mesh = Box()
+    normal = Image.new("RGB", (64, 64), (10, 200, 30))
+    normal.paste((100, 150, 230), (0, 0, 64, 32))
+    mesh.visual.material.normalTexture = normal
+    figure_arms.cut(mesh, {"R": up_the_middle(-0.5, 0.2)}, SIZE)
+    moved = np.asarray(mesh.visual.material.normalTexture)
+    assert moved.shape == (64, 64, 3)
+    assert np.allclose(moved[round(64 * (1 - figure_arms.BAND)) :], (128, 128, 255))  # flat where the walls are
+    assert moved[0, 0].tolist() == [100, 150, 230]  # and the rest moved up as the paint did
 
 
 def test_the_figures_own_paint_stays_where_it_was():

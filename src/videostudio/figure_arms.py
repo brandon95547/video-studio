@@ -25,9 +25,17 @@ STEADY = 0.06  # how much a line that changes its distance from the outline cost
 CLEAR = 1.35  # how much clearer than the lines beside it an arm's line must be
 SEEN = 0.45  # the part of the line that must show in the picture
 FREE = 0.03  # how much background beside an arm shows that it is free already, as a part of the height
-GROOVE = 0.007  # how wide the groove is, as a part of the height
+GROOVE = 0.012  # how wide the groove is, as a part of the height: wide enough that inked lines hold along it
 OUT = 0.03  # how far outside the figure the groove starts, under the hand, as a part of the height
 BAND = 0.06  # the part of the texture given to the groove's walls
+
+
+def _distinct(line):
+    """The line without neighboring points in the same place: a doubled point leaves no direction for the end."""
+    line = np.asarray(line, dtype=float)
+    if len(line) < 2:
+        return line
+    return line[np.concatenate([[True], np.linalg.norm(np.diff(line, axis=0), axis=1) > 1e-6])]
 
 
 def _rows(alpha):
@@ -160,7 +168,8 @@ def find(picture):
         cols = ndimage.gaussian_filter1d(cols, 3, mode="nearest")
         cols = seen.shape[1] - 1 - cols if flip else cols
         line = np.stack([(cols - 8 + 0.5) * scale + left, (rows + 0.5) * scale + top], 1)
-        found[side] = [(float(x), float(y)) for x, y in line[::-1][::4]] + [(float(line[0][0]), float(line[0][1]))]
+        line = np.vstack([line[::-1][::4], line[:1]])  # up from the hand, and the armpit ends the line
+        found[side] = [(float(x), float(y)) for x, y in _distinct(line)]
     return found
 
 
@@ -286,6 +295,9 @@ def groove(points, faces, uv, line, half, strip, size):
     the shape and its last point is the groove's closed end. strip is the part of the texture for the groove's
     walls: (lowest, highest) v. Returns (points, faces, uv, how deep the groove's middle is).
     """
+    line = _distinct(line)
+    if len(line) < 2:
+        return None
     whole_shape = points, faces, uv
     beside = _beside(project(points, size)[0], faces, line, half)
     used, numbers = np.unique(faces[beside], return_inverse=True)
@@ -354,6 +366,8 @@ def groove(points, faces, uv, line, half, strip, size):
     used, numbers = np.unique(all_faces, return_inverse=True)
     all_points = np.concatenate([whole_shape[0], points, added, rim])[used]
     all_uv = np.concatenate([whole_shape[2], uv, np.array(new_uv), wall_uv])[used]
+    if not (np.isfinite(all_points).all() and np.isfinite(all_uv).all()):
+        return None  # a broken groove would break the whole figure; leave the arm as it is instead
     return all_points, numbers.reshape(-1, 3), all_uv, float(rim[:, 2].mean())
 
 
@@ -375,7 +389,7 @@ def cut(mesh, lines, size):
         line = np.array(line, dtype=float)
         outward = 1 if side == "L" else -1
         outside = line[0] + np.array([outward, 1]) * OUT * pixels
-        line = np.vstack([outside, line])  # the cut starts outside the shape, under the hand
+        line = _distinct(np.vstack([outside, line]))  # the cut starts outside the shape, under the hand
         strip = (BAND * k / 2, BAND * (k + 1) / 2)
         opened = groove(points, faces, uv, line, GROOVE * pixels / 2, strip, size)
         if opened is None:
@@ -384,15 +398,23 @@ def cut(mesh, lines, size):
         cuts[side] = {"line": line.tolist(), "depth": float(depth)}
     if cuts:
         mesh.vertices, mesh.faces, mesh.visual.uv = points, faces, uv
-        mesh.visual.material.baseColorTexture = _with_band(mesh.visual.material.baseColorTexture)
+        material = mesh.visual.material
+        material.baseColorTexture = _with_band(material.baseColorTexture)
+        normal = getattr(material, "normalTexture", None)
+        if normal is not None:  # its colors are read at the same spots as the figure's, so it moves with them
+            material.normalTexture = _with_band(normal, (128, 128, 255))  # flat where the groove's walls are
         return {"size": int(size), "height": float(tall), "middle": [float(v) for v in middle], **cuts}
     return {}
 
 
-def _with_band(texture):
-    """The texture moved up to leave a band under it for the grooves' walls, in its usual color."""
+def _with_band(texture, color=None):
+    """The texture moved up to leave a band under it for the grooves' walls: in its usual color, or the one given."""
+    kind = texture.format
     texture = texture.convert("RGB")
     wide, high = texture.size
-    out = Image.new("RGB", texture.size, tuple(int(c) for c in np.asarray(texture).reshape(-1, 3).mean(0)))
+    if color is None:
+        color = tuple(int(c) for c in np.asarray(texture).reshape(-1, 3).mean(0))
+    out = Image.new("RGB", texture.size, color)
     out.paste(texture.resize((wide, round(high * (1 - BAND))), Image.LANCZOS), (0, 0))
+    out.format = kind or "JPEG"  # saved inside the figure as the tool saves its own: a PNG is five times larger
     return out
