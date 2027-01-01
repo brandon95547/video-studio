@@ -50,9 +50,21 @@ neighboring spots only help choose between them. Tools that draw the unseen side
 their licenses rule out commercial use or they need an NVIDIA card. Cutting the shape to the picture's outline, to free
 the arms, was tried and dropped: the tool already keeps to the outline, so it freed nothing and roughened the edges.
 
+**Update.** Arms held flat against the body are no longer welded to it. `figure_arms.py` finds, in the picture, the
+line where an arm meets the body: the outline steps in under the hand, and a crease, shadow or change of color runs
+up to the armpit. `cut()` then opens a thin groove along that line, from front to back, with walls of its own
+colored from the picture, so the arm hangs from its shoulder alone. Only a line clearer than its surroundings is
+used; an arm with background beside it is already free, and is left alone. Where each cut went is kept beside the
+figure (`arms.json`, in `library/figures`), and the skeleton splits arm from body along the same line on the
+picture, so points at any depth are divided alike. `figure_camera.py` holds Stable Fast 3D's fixed camera (shared
+with `figure_paint.py`), which is what puts the line and the shape in the same place.
+
 **Limits.** The back is a likely one, not a true one: it has the picture's colors but no pattern, pocket or hair of its
-own, and a color that covers much of the head's edge can reach too far round. Arms or props held against the body in
-the picture are fused to it; arms with background showing beside them come out free. With a skeleton, a
+own, and a color that covers much of the head's edge can reach too far round. An arm held against the body in the
+picture is freed along a groove at the line the picture shows; a prop held there, or an arm with no clear line of
+its own, stays fused to the body. The groove runs from front to back along the line the front picture shows, so from
+the side it reads as a thin slit, and behind the figure it follows the same line the tool guessed the back from, not
+one the back shows. With a skeleton, a
 robe or tail is pulled along by the nearest leg and the figure smears where the guess is wrong, worst from the side.
 No figure has a face that moves, so it can't lip-sync. The license (Stability AI Community) covers people and
 companies earning under $1M a year.

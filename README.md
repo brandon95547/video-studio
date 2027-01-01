@@ -66,7 +66,8 @@ picture**: one figure, seen from the front, becomes a 3D figure in about two min
 step and the time left as it goes, and a turnaround to check it before you keep it. You can close it and work on
 anything else meanwhile: the top bar shows how far it is and opens it again. Its front is painted from your picture, so a face looks like the photo; the back and sides carry on the picture's colors, but have no details of their own. Such a figure moves as one piece, so it stands and
 dances; its page can let it try every move, which bends it roughly since its joints are a guess. It bends best when
-its arms are clear of its body in the picture. It can be used in any shot and any style. Making them needs
+its arms are clear of its body in the picture; an arm held against the body is cut free along the line the picture
+shows between them, where there is a clear one. It can be used in any shot and any style. Making them needs
 the optional `bin/setup-pictures` (above).
 
 **New character** offers three ways: an avatar, a picture, or one designed in the studio. An **avatar** is a realistic character of yourself. Film your head close up for about 15 seconds,
@@ -148,7 +149,7 @@ out at the end.
 | `src/videostudio/drawing.py` | Runs Blender, and knows when a drawing made before is still right |
 | `src/videostudio/speech.py` | Finds each word and sound of a line in its recording |
 | `src/videostudio/people.py`, `blender/make_person.py`, `blender/person.py` | Lifelike people for the Realistic style: made once with MPFB, then colored, posed and moved |
-| `src/videostudio/figures.py`, `figure_run.py`, `figure_paint.py`, `figure_hidden.py`, `blender/figures.py`, `figure_rig.py` | Characters from a picture: making the figure, putting it in shots, and the rough skeleton |
+| `src/videostudio/figures.py`, `figure_run.py`, `figure_arms.py`, `figure_paint.py`, `figure_hidden.py`, `figure_camera.py`, `blender/figures.py`, `figure_rig.py` | Characters from a picture: making the figure, freeing arms pressed to the body, painting it, putting it in shots, and the rough skeleton |
 | `src/videostudio/blender/web_model.py`, `app/src/features/library/ModelView.jsx` | A light copy of each character's model, and the 3D view that shows it on its page |
 | `src/videostudio/scans.py`, `scan_cut.py`, `blender/scan_body.py`, `tools/scanner/` | Avatars: frames, cut-outs, the scan, and the head put on a body |
 | `src/videostudio/stages.py` | Long work in stages: its progress bar, and the programs it runs |

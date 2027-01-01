@@ -13,8 +13,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+from .figure_camera import project
 from .figure_hidden import lab, weld
-from .figure_paint import project, unproject
 
 TALL = 512  # pixels from head to foot, for looking at the picture
 HANDS = (0.2, 0.62)  # where a hanging hand can end, as parts of the height from the floor to the neck
@@ -56,8 +56,8 @@ def _lines(rgb, alpha):
     crease = np.maximum(np.minimum(np.roll(light, 4, 1), np.roll(light, -4, 1)) - light, 0)
     strength = change + 1.5 * crease
     strength[~ndimage.binary_erosion(alpha, iterations=4)] = 0  # the figure's own outline is no line inside it
-    usual = np.percentile(strength[alpha], 90) + 1e-6
-    return np.where(alpha, np.clip(strength / max(usual, 2.0), 0, 1), 1)  # background showing through is the clearest
+    usual = max(np.percentile(strength[alpha], 90), 0.5)
+    return np.where(alpha, strength / (strength + usual), 1)  # background showing through is the clearest
 
 
 def _under_hand(outer, tall, neck):
@@ -84,14 +84,14 @@ def _follow(lines, outer, start, armpit):
     row0, col0 = start
     tall = lines.shape[0]
     insets = np.arange(int(WIDE[1] * tall) + 1)
-    rows = np.arange(armpit, row0 + 1)
+    rows = np.arange(armpit, row0)  # the arm's own rows, the lowest with the hand still on it
     at = np.clip((outer[rows][:, None] + insets).astype(int), 0, lines.shape[1] - 1)
     cost = 1 - lines[rows[:, None], at]
     least = np.minimum(WIDE[0] * tall, (row0 - rows) * 0.8)  # the hand narrows toward its fingertips
     cost[insets[None] < least[:, None]] = 9
     moves = np.abs(insets[:, None] - insets[None]).astype(float)
     moves = np.where(moves > 3, np.inf, moves * STEADY)
-    total = np.abs(insets - (col0 - outer[row0])) * 0.5
+    total = np.abs(insets - (col0 - outer[row0 - 1])) * 0.5  # starts under the hand, beside the step in the outline
     came = []
     for r in range(len(rows) - 1, -1, -1):
         ways = total[None] + moves
@@ -360,31 +360,33 @@ def groove(points, faces, uv, line, half, strip, size):
 def cut(mesh, lines, size):
     """Opens a groove in the figure along each line find() gave, and makes room in its texture for their walls.
 
-    size is the picture's width. Returns where each freed arm's gap is, for its skeleton: {"L" or "R": [(high,
-    across)]}, from the hand up, as parts of the figure's height, from its feet and its middle.
+    size is the picture's width. Returns where each freed arm's cut line is on the picture, for its skeleton:
+    {"size", "height", "middle", "L"/"R": {"line", "depth"}}, or {} if nothing was cut. "height" is the shape's
+    height, "middle" its across, feet and depth in the tool's frame (figure_rig.py turns points into it).
     """
     points, faces = np.asarray(mesh.vertices, dtype=float), np.asarray(mesh.faces)
     low, high = points.min(0), points.max(0)
     tall = high[1] - low[1]
+    middle = [(low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2]
     pixels = np.ptp(project(points, size)[0][:, 1])
     uv = np.asarray(mesh.visual.uv, dtype=float) * [1, 1 - BAND] + [0, BAND]
-    gaps = {}
+    cuts = {}
     for k, (side, line) in enumerate(lines.items()):
         line = np.array(line, dtype=float)
         outward = 1 if side == "L" else -1
         outside = line[0] + np.array([outward, 1]) * OUT * pixels
+        line = np.vstack([outside, line])  # the cut starts outside the shape, under the hand
         strip = (BAND * k / 2, BAND * (k + 1) / 2)
-        opened = groove(points, faces, uv, np.vstack([outside, line]), GROOVE * pixels / 2, strip, size)
+        opened = groove(points, faces, uv, line, GROOVE * pixels / 2, strip, size)
         if opened is None:
             continue
         points, faces, uv, depth = opened
-        at = unproject(line, depth, size)  # the studio turns the figure round to face it, so its left is +x there
-        across = (low[0] + high[0]) / 2 - at[:, 0]
-        gaps[side] = [(float(z), float(x)) for z, x in zip((at[:, 1] - low[1]) / tall, across / tall, strict=True)]
-    if gaps:
+        cuts[side] = {"line": line.tolist(), "depth": float(depth)}
+    if cuts:
         mesh.vertices, mesh.faces, mesh.visual.uv = points, faces, uv
         mesh.visual.material.baseColorTexture = _with_band(mesh.visual.material.baseColorTexture)
-    return gaps
+        return {"size": int(size), "height": float(tall), "middle": [float(v) for v in middle], **cuts}
+    return {}
 
 
 def _with_band(texture):

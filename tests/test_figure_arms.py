@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from videostudio import figure_arms
+from videostudio import figure_arms, figure_camera
+from videostudio.figure_camera import project, unproject
 from videostudio.figure_hidden import weld
-from videostudio.figure_paint import project
 
 SIZE = 1000
 SHIRT, CREASE = (90, 120, 150, 255), (50, 65, 85, 255)
@@ -88,14 +88,20 @@ def up_the_middle(low, high):
 def test_a_groove_goes_right_through_and_leaves_the_shape_closed():
     mesh, whole = Box(), Box()
     line = up_the_middle(-0.5, 0.2)
-    gaps = figure_arms.cut(mesh, {"R": line}, SIZE)
+    cuts = figure_arms.cut(mesh, {"R": line}, SIZE)
     assert closed(mesh) and 0.97 < volume(mesh) / volume(whole) < 0.999
     spots = project(mesh.vertices, SIZE)[0]
     tall = np.ptp(project(whole.vertices, SIZE)[0][:, 1])
     inside = (np.abs(spots[:, 0] - line[0][0]) < 0.45 * figure_arms.GROOVE * tall) & (spots[:, 1] > line[-1][1])
     assert not inside.any()
-    high, across = np.array(gaps["R"]).T
-    assert abs(high[-1] - 0.65 / 0.9) < 0.02 and np.allclose(across, -0.05 / 0.9, atol=0.01)
+    assert cuts["size"] == SIZE and cuts["height"] == pytest.approx(0.9)
+    assert cuts["middle"] == pytest.approx([0.0, -0.45, 0.0])
+    outside = np.array(line[0]) + np.array([-1.0, 1.0]) * figure_arms.OUT * tall  # starts outside, under the hand
+    assert np.allclose(cuts["R"]["line"], np.vstack([outside, line]))
+    at = unproject(np.array(cuts["R"]["line"]), cuts["R"]["depth"], SIZE)  # the frame the skeleton maps points in
+    high, across = (at[:, 1] - cuts["middle"][1]) / cuts["height"], (cuts["middle"][0] - at[:, 0]) / cuts["height"]
+    assert abs(high[-1] - 0.65 / 0.9) < 0.02 and np.allclose(across[1:], -0.05 / 0.9, atol=0.01)
+    assert across[0] < across[1] - 0.01 and high[0] < high[1] - 0.01  # the outside point sits out and below the hand
     assert mesh.visual.uv.min() >= 0 and mesh.visual.uv.max() <= 1
 
 
@@ -112,3 +118,20 @@ def test_a_line_that_starts_inside_the_shape_cuts_nothing():
     mesh, before = Box(), Box()
     assert figure_arms.cut(mesh, {"R": up_the_middle(-0.2, 0.2)}, SIZE) == {}
     assert np.array_equal(mesh.vertices, before.vertices) and np.array_equal(mesh.visual.uv, before.visual.uv)
+
+
+@pytest.mark.parametrize("side, turn", [("R", 1), ("L", -1)])
+def test_the_side_of_the_cut_line_an_arm_moves_on(side, turn):
+    def at(spots):  # drawn for the arm on the picture's left; mirrored left to right for the other
+        spots = np.array(spots, float)
+        if turn < 0:
+            spots[:, 0] = 1000 - spots[:, 0]
+        return spots
+
+    # from outside below the hand, to the hand, and up and a little outward to the armpit
+    line = at([(117.4, 776.0), (140.0, 754.0), (133.0, 720.0), (128.0, 640.0), (126.0, 560.0), (127.0, 530.0)])
+    spots = at([(152.0, 762.0), (151.0, 746.0), (120.0, 640.0), (140.0, 640.0), (128.0, 500.0), (118.0, 500.0)])
+    leg, beside, arm, body, on, up = figure_camera.signed_distance(spots, line, side)
+    assert leg < -5 and beside < -5  # below the hand and just inside it, yet part of the body
+    assert arm > 5 and body < -5  # either side of the arm
+    assert abs(on) < 0.5 and up > 5  # past the armpit the line carries straight on

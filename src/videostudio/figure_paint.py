@@ -16,30 +16,11 @@ from PIL import Image, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from videostudio import figure_hidden  # noqa: E402
+from videostudio.figure_camera import project  # noqa: E402
 
-DISTANCE = 1.6  # Stable Fast 3D's camera: this far in front of the figure, with this field of view
-FOV = np.radians(40)
 SIZE = 2048  # the painted texture's width and height
 EDGE = 6  # picture pixels trimmed from the figure's outline, where the old background bleeds in
 SHOWN = 0.9  # how well the camera must see a spot for its color to be carried on to the hidden parts
-
-
-def project(points, size):
-    """Where points of the figure fall on the picture, in pixels, and how far they are from the camera.
-
-    The saved figure is turned from the tool's own frame: its camera sits on -z looking at +z, with +y up and
-    the picture's right on -x."""
-    focal = 0.5 * size / np.tan(FOV / 2)
-    depth = points[:, 2] + DISTANCE
-    x = size / 2 - focal * points[:, 0] / depth
-    y = size / 2 - focal * points[:, 1] / depth
-    return np.stack([x, y], 1), depth
-
-
-def unproject(spots, depth, size):
-    """The points of the figure that fall on these spots of the picture, all as deep in the figure: project, undone."""
-    far = (depth + DISTANCE) * np.tan(FOV / 2) / (0.5 * size)
-    return np.column_stack([(size / 2 - spots) * far, np.full(len(spots), depth)])
 
 
 def _triangles(corners, size):
